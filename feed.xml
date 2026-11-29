@@ -5,7 +5,7 @@
   <link rel="alternate" type="text/html" href="https://yukensha.com/"/>
   <link rel="self" type="application/atom+xml" href="https://yukensha.com/feed.xml"/>
   <id>https://yukensha.com/</id>
-  <updated>2026-11-28T23:21:31+09:00</updated>
+  <updated>2026-11-29T20:57:49+09:00</updated>
   <author><name>有権者</name><uri>https://yukensha.com/</uri></author>
   <entry>
     <title>三重県、被災地ボランティアの交通費助成を12月1日から再募集</title>
@@ -15,6 +15,24 @@
     <updated>2026-11-28T23:21:00+09:00</updated>
     <category term="三重県"/>
     <summary>三重県は、令和8年熊本地震などの被災地でボランティアをする県民に交通費などを助成する事業の第2次募集を、12月1日から始めると発表しました。熊本地震の被災地での活動なら1回2万円が一律で出ます。</summary>
+  </entry>
+  <entry>
+    <title>東京都、12月補正予算案137億円　防災とサイバー対策が中心</title>
+    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-11-27-tokyo-12gatsu-hosei-yosan-an.html"/>
+    <id>https://yukensha.com/a/2026-11-27-tokyo-12gatsu-hosei-yosan-an.html</id>
+    <published>2026-11-29T20:57:49+09:00</published>
+    <updated>2026-11-29T20:57:49+09:00</updated>
+    <category term="東京都"/>
+    <summary>東京都は11月27日、一般会計137億円の令和8年度12月補正予算案を発表しました。熊本地震や千葉の豪雨をふまえた防災対策に99億円、サイバーセキュリティ対策に37億円をあてます。</summary>
+  </entry>
+  <entry>
+    <title>香川県、熊本地震の被災地支援の発表を最終報に</title>
+    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-11-27-kagawa-kumamoto-shien-saishuho.html"/>
+    <id>https://yukensha.com/a/2026-11-27-kagawa-kumamoto-shien-saishuho.html</id>
+    <published>2026-11-29T20:57:49+09:00</published>
+    <updated>2026-11-29T20:57:49+09:00</updated>
+    <category term="香川県"/>
+    <summary>香川県は11月27日、令和8年熊本地震の被災地支援についての第27報を出し、これを県の支援本部からの最終報としました。7月末から、給水車や警察官、事務職員を熊本県へ送ってきました。</summary>
   </entry>
   <entry>
     <title>栃木県の9月の給与、平均30万999円で前年より5.0%増</title>
@@ -242,6 +260,24 @@
     <summary>高市総理は11月26日、地域未来戦略に関する会議に出席し、各地の産業クラスター計画などが合計150以上になったと述べました。藤井大臣に『地域未来戦略実現フレーム』の具体案を次回の会議で報告するよう指示しました。</summary>
   </entry>
   <entry>
+    <title>茨城県、LPガス1世帯1,000円値引きの補正予算を専決処分</title>
+    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-11-25-ibaraki-hosei-senketsu-lpgas.html"/>
+    <id>https://yukensha.com/a/2026-11-25-ibaraki-hosei-senketsu-lpgas.html</id>
+    <published>2026-11-29T20:57:49+09:00</published>
+    <updated>2026-11-29T20:57:49+09:00</updated>
+    <category term="茨城県"/>
+    <summary>茨城県は11月25日、エネルギー価格の高騰への対策として、一般会計10億3,500万円の補正予算を知事の専決処分で決めました。LPガスを使う約80万世帯の料金を1世帯1,000円値引きします。</summary>
+  </entry>
+  <entry>
+    <title>愛媛県、12月補正予算案約95億円　LPガス家庭に2,000円支援</title>
+    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-11-25-ehime-12gatsu-hosei-yosan-an.html"/>
+    <id>https://yukensha.com/a/2026-11-25-ehime-12gatsu-hosei-yosan-an.html</id>
+    <published>2026-11-29T20:57:49+09:00</published>
+    <updated>2026-11-29T20:57:49+09:00</updated>
+    <category term="愛媛県"/>
+    <summary>愛媛県は11月25日、一般会計94億9,839万円の令和8年度12月補正予算案を発表しました。職員の給与改定、エネルギー価格高騰への支援、来年4月の県議会議員選挙の経費などが入っています。</summary>
+  </entry>
+  <entry>
     <title>熊本地震後の水の確保、八代市長が知事に財政支援を要望</title>
     <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-11-25-kumamoto-yatsushiro-mizu-yobo.html"/>
     <id>https://yukensha.com/a/2026-11-25-kumamoto-yatsushiro-mizu-yobo.html</id>
@@ -420,41 +456,5 @@
     <updated>2026-11-24T20:41:36+09:00</updated>
     <category term="防衛省"/>
     <summary>防衛省は、低軌道から静止軌道までの衛星の動きを見つける「多軌道観測実証衛星」を、2027年1月22日にスペースワン社のカイロスロケット4号機（4機目）で打ち上げると発表しました。宇宙領域把握（SDA）の能力を高めるための実証です。</summary>
-  </entry>
-  <entry>
-    <title>改正電気事業法、一部を12月2日に施行　政令を閣議決定</title>
-    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-11-24-meti-denjiho-seirei.html"/>
-    <id>https://yukensha.com/a/2026-11-24-meti-denjiho-seirei.html</id>
-    <published>2026-11-24T20:41:36+09:00</published>
-    <updated>2026-11-24T20:41:36+09:00</updated>
-    <category term="経済産業省"/>
-    <summary>政府は11月24日、7月に成立した改正電気事業法の一部を12月2日に施行する政令などを閣議決定しました。政令は11月27日に公布されます。</summary>
-  </entry>
-  <entry>
-    <title>政府が感染症危機の対応訓練　エボラ出血熱の国内患者を想定</title>
-    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-11-24-kantei-kansensho-kunren.html"/>
-    <id>https://yukensha.com/a/2026-11-24-kantei-kansensho-kunren.html</id>
-    <published>2026-11-24T20:41:36+09:00</published>
-    <updated>2026-11-24T20:41:36+09:00</updated>
-    <category term="首相官邸"/>
-    <summary>政府は11月24日、総理大臣官邸で感染症危機管理対応訓練を行いました。海外でエボラ出血熱が広がり、国内で初めての患者が確認されたという想定（実際の発生ではありません）で、高市総理が関係閣僚に対応を指示しました。</summary>
-  </entry>
-  <entry>
-    <title>11月の月例経済報告　景気は「総じてみれば緩やかに回復」</title>
-    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-11-24-kantei-getsurei-11.html"/>
-    <id>https://yukensha.com/a/2026-11-24-kantei-getsurei-11.html</id>
-    <published>2026-11-24T20:41:36+09:00</published>
-    <updated>2026-11-24T20:41:36+09:00</updated>
-    <category term="首相官邸"/>
-    <summary>政府は11月24日の関係閣僚会議で11月の月例経済報告をまとめ、景気は「総じてみれば緩やかに回復しているが、中東情勢の影響を注視する必要がある」と判断しました。10月の「緩やかに回復している」に「総じてみれば」という言葉が加わりました。</summary>
-  </entry>
-  <entry>
-    <title>COP31が閉幕　適応や資金で決定、緩和の作業計画は合意できず</title>
-    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-11-24-env-cop31-kekka.html"/>
-    <id>https://yukensha.com/a/2026-11-24-env-cop31-kekka.html</id>
-    <published>2026-11-24T20:41:36+09:00</published>
-    <updated>2026-11-24T20:41:36+09:00</updated>
-    <category term="環境省"/>
-    <summary>トルコのアンタルヤで開かれた国連気候変動枠組条約第31回締約国会議（COP31）が、予定より2日延びて11月22日に終わりました。適応、資金、公正な移行などの決定が採択されましたが、温室効果ガスを減らす「緩和」の作業計画は合意に至りませんでした。</summary>
   </entry>
 </feed>
