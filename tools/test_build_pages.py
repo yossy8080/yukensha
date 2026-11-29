@@ -387,6 +387,10 @@ class TestBuiltSite(unittest.TestCase):
                   "https://yukensha.com/feed.xml", "https://yukensha.com/m/"):
             self.assertIn(u, urls)
         self.assertNotIn("https://yukensha.com/g/y.html", urls)  # noindex のページは送らない
+        lit = next(x for x in self.local if '<meta name="robots" content="noindex">' in (ROOT / "p" / f"{x['pref']}.html").read_text(encoding="utf-8"))
+        urls = rs.indexnow_urls(None, [lit["id"]])  # 作り直しに失敗して result が無いときも
+        self.assertIn(f"https://yukensha.com/a/{lit['id']}.html", urls)
+        self.assertNotIn(f"https://yukensha.com/p/{lit['pref']}.html", urls)
 
     def test_no_unapproved_photos(self):
         bad = {"/" + p["src"] for it in self.items for p in it.get("photos") or [] if not bp.photo_ok(p)}
@@ -592,7 +596,10 @@ class TestThinPages(CopyCase):
         r = bp.build(self.tmp)
         n = self.term_counts(r)
         gl = json.loads((self.tmp / "data" / "glossary.json").read_text(encoding="utf-8"))
-        e = next(x for x in gl if n.get(bp.term_slug(x["term"])) == 1)
+        same = {}
+        for x in gl:
+            same[bp.term_slug(x["term"])] = same.get(bp.term_slug(x["term"]), 0) + 1
+        e = next(x for x in gl if n.get(bp.term_slug(x["term"])) == 1 and same[bp.term_slug(x["term"])] == 1)  # -2 のつく語はさける
         rel = f"g/{bp.term_slug(e['term'])}.html"
         self.assertEqual(self.state(rel), (True, False))
         (self.tmp / "data" / "glossary_pages.json").write_text(json.dumps({e["term"]: {"intro": ["説明の段落。"]}}, ensure_ascii=False), encoding="utf-8")
