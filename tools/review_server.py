@@ -273,13 +273,15 @@ def indexnow_urls(result, ids) -> list:
             gids = [it.get("pref"), *(it.get("pref_also") or [])] if local else [it.get("ministry"), *(it.get("also") or [])]
             for g in gids:
                 rel = f"{'p' if local else 'm'}/{g}.html"
-                if g and (ROOT / rel).is_file():
+                # 記事が少なくて noindex のページは送らない（作り直しに失敗して result が無いときも分かるように中身で見る）
+                if g and (ROOT / rel).is_file() and 'name="robots" content="noindex"' not in (ROOT / rel).read_text(encoding="utf-8"):
                     urls.append(f"{SITE}/{rel}")
         for slug in (result.get("terms") or {}).get(aid, []):
             urls.append(f"{SITE}/g/{quote(slug)}.html")
     urls += [SITE + "/", SITE + "/a/", SITE + "/feed.xml"]
     urls += result.get("urls") or []
-    return urls
+    skip = set(result.get("noindex") or [])  # 記事が少なくて検索に出さないページは送らない
+    return [u for u in urls if u not in skip]
 
 
 def save_git(message: str, pages=False, ids=()) -> str:

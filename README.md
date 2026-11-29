@@ -35,6 +35,7 @@ Google が記事を1件ずつ検索に出せるように、記事ごとに本文
 - 作るのは `tools/build_pages.py`（`data/` の JSON を読むだけ。書き込まない）。見た目は `assets/style.css` + `assets/article.css`
 - **確認ページで公開・修正・非公開に戻すと自動で作り直して一緒にコミットする**（下の m/ p/ g/・feed・sitemap も）。非公開にした記事のページは消える
 - 手で作り直すとき：`python tools/build_pages.py`（変わったファイルだけ書く。続けて2回動かすと2回目は「書きかえ 0ファイル」）。確認：`python tools/test_build_pages.py`
+- 記事が3件未満（`MIN_ARTICLES_INDEX`）の `g/`・`p/`・`m/` の個別ページは `<meta name="robots" content="noindex">` にして sitemap.xml・IndexNow から外す（薄いページで評価を下げないため。ページとサイト内のリンクは残す）。`data/glossary_pages.json` に intro がある用語は1件でも検索に出す。記事が3件に増えれば次の作り直しで自動的に戻る
 - 記事ビューの「リンクをコピー」はこのページの URL をコピーする
 - ホームへのリンクはどのページも `/`（`/index.html` にしない。同じページが2つの URL に分かれないように）
 
