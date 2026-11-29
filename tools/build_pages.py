@@ -11,6 +11,8 @@
 - 公開をやめた記事・記事の無くなった府省・県・用語・data/features.json から消えた特集のページは消す。index.html は消さない
 - 入力の JSON には書き込まない。確認ページ（tools/review_server.py）で公開・修正すると自動で呼ばれる
 - 書くのは中身が変わったファイルだけ（git の差分が出ないように）。build() は変わったページの URL も返す（IndexNow 用）
+- g/・p/・m/ の個別ページは記事が MIN_ARTICLES_INDEX（3）件未満なら noindex にして sitemap・IndexNow から外す
+  （glossary_pages.json に intro がある用語は別）。ページは消さない。build() の "noindex" にその URL
 """
 import datetime as dt
 import html
@@ -31,6 +33,9 @@ FIXED_PAGES = ["/", "/ministries.html", "/pledges.html", "/local.html", "/opinio
 SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 W3C = re.compile(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?([+-]\d{2}:\d{2}|Z))?$")
 DESC_MAX = 120
+# g/・p/・m/ の個別ページは、載る記事がこれより少ないと noindex・sitemap に入れない（薄いページ。
+# data/glossary_pages.json に intro がある用語は別）。記事が増えれば次の build で自動的に戻る
+MIN_ARTICLES_INDEX = 3
 PUBLISHER = {"@type": "Organization", "name": "有権者", "url": SITE + "/"}
 
 
@@ -478,7 +483,13 @@ def collection_ld(name, url, items) -> dict:
                                                for i, it in enumerate(items)]}}
 
 
-def group_page(kind, g, its, ctx: Ctx, home_url="", home_label="") -> str:
+def thin(its, extra=None) -> bool:
+    """記事が MIN_ARTICLES_INDEX 件より少ない一覧のページ（検索に出さない）。用語は intro があれば出す。"""
+    intro = any(isinstance(p, str) and p.strip() for p in lst((extra or {}).get("intro")))
+    return len(its) < MIN_ARTICLES_INDEX and not intro
+
+
+def group_page(kind, g, its, ctx: Ctx, home_url="", home_label="", noindex=False) -> str:
     """m/<府省id>.html・p/<県id>.html：その府省（県）の記事を新しい順にすべて。"""
     local = kind == "p"
     gid, name = g["id"], g["name"]
@@ -509,7 +520,7 @@ def group_page(kind, g, its, ctx: Ctx, home_url="", home_label="") -> str:
 </div>"""
     return page(title=title, desc=desc, canonical=canonical, og_type="website", og_image=OG_DEFAULT,
                 ld=[collection_ld(f"{name}のニュース一覧", canonical, its), crumbs_ld(crumbs)], body=body,
-                current="local" if local else "stream")
+                current="local" if local else "stream", noindex=noindex)
 
 
 def group_row(href, name, its) -> str:
@@ -724,7 +735,7 @@ def term_page(e, slug, its, related, extra, ctx: Ctx, slugs) -> str:
         ld["alternateName"] = aliases
     body = '<div class="ap">\n' + "\n".join(parts) + "\n</div>"
     return page(title=title, desc=desc, canonical=canonical, og_type="article", og_image=OG_DEFAULT,
-                ld=[ld, crumbs_ld(crumbs)], body=body)
+                ld=[ld, crumbs_ld(crumbs)], body=body, noindex=thin(its, extra))
 
 
 def g_index_page(terms, by_term, slugs) -> str:
@@ -1194,6 +1205,7 @@ def build(root) -> dict:
             o.write(f"a/{it['id']}.html", article_page(it, ctx, newer, older, words, related[it["id"]]))
             keep["a"].add(f"{it['id']}.html")
 
+    noindex = set()  # 検索に出さない g/・m/・p/ のページ（"g/xx.html"）。sitemap・IndexNow にも入れない
     for e in g_terms:
         t = e["term"]
         co = {}
@@ -1205,17 +1217,23 @@ def build(root) -> dict:
         extra = gp.get(t) if isinstance(gp.get(t), dict) else {}
         o.write(f"g/{slugs[t]}.html", term_page(e, slugs[t], by_term[t], related, extra, ctx, slugs))
         keep["g"].add(f"{slugs[t]}.html")
+        if thin(by_term[t], extra):
+            noindex.add(f"g/{slugs[t]}.html")
     o.write("g/index.html", g_index_page(g_terms, by_term, slugs))
     o.write("a/index.html", index_page(items, ctx))
 
     for s, its in m_groups:
-        o.write(f"m/{s['id']}.html", group_page("m", s, its, ctx, s.get("home", ""), s.get("site", "")))
+        if thin(its):
+            noindex.add(f"m/{s['id']}.html")
+        o.write(f"m/{s['id']}.html", group_page("m", s, its, ctx, s.get("home", ""), s.get("site", ""), noindex=thin(its)))
         keep["m"].add(f"{s['id']}.html")
     o.write("m/index.html", m_index_page(m_groups, ctx))
     for pid, its in by_pref.items():
         p = ctx.pref[pid]
         home = pref_home.get(pid) or ""
-        o.write(f"p/{pid}.html", group_page("p", p, its, ctx, home, f"{p['name']}の公式ホームページ ↗" if home else ""))
+        if thin(its):
+            noindex.add(f"p/{pid}.html")
+        o.write(f"p/{pid}.html", group_page("p", p, its, ctx, home, f"{p['name']}の公式ホームページ ↗" if home else "", noindex=thin(its)))
         keep["p"].add(f"{pid}.html")
     o.write("p/index.html", p_index_page(by_pref, ctx))
 
@@ -1252,11 +1270,13 @@ def build(root) -> dict:
     if features:  # 特集が1件も無いうちは /t/ を載せない（中身の無いページ）
         extra += [("/t/", max((updated_of(f) for f in features), key=lambda s: s[:10] + s))]
         extra += [(f"/t/{f['slug']}.html", updated_of(f)) for f in features]
+    noindex_urls = {page_url(r) for r in noindex}
+    extra = [(path, lm) for path, lm in extra if SITE + path not in noindex_urls]  # 薄いページは sitemap に入れない
     o.write("sitemap.xml", sitemap(items, extra))
     o.write("feed.xml", feed(items, ctx, features))
-    urls = [page_url(r) for r in o.changed + removed if r.endswith(".html")]
+    urls = [page_url(r) for r in o.changed + removed if r.endswith(".html") and r not in noindex]
     return {"pages": len(items), "written": o.written, "deleted": deleted, "removed": removed, "skipped": skipped,
-            "changed": o.changed, "urls": urls,
+            "changed": o.changed, "urls": urls, "noindex": sorted(noindex_urls),
             "counts": {"a": len(keep["a"]) - 1, "m": len(m_groups), "p": len(by_pref), "g": len(g_terms), "t": len(features)},
             "terms": {aid: [slugs[t] for t in ts if t in slugs] for aid, ts in terms_of.items()}}
 
@@ -1269,6 +1289,8 @@ if __name__ == "__main__":
     r = build(Path(__file__).resolve().parent.parent)
     c = r["counts"]
     print(f"記事ページ {r['pages']}件・府省 {c['m']}・都道府県 {c['p']}・用語 {c['g']}・特集 {c['t']}（書きかえ {r['written']}ファイル）")
+    ni = {d: sum(f"{SITE}/{d}/" in u for u in r["noindex"]) for d in ("g", "p", "m")}
+    print(f"検索に出さない（記事{MIN_ARTICLES_INDEX}件未満・noindex）：用語 {ni['g']}・都道府県 {ni['p']}・府省 {ni['m']}")
     if r["deleted"]:
         print("消したページ（公開をやめた記事）:", ", ".join(r["deleted"]))
     if r["skipped"]:

@@ -279,7 +279,8 @@ def indexnow_urls(result, ids) -> list:
             urls.append(f"{SITE}/g/{quote(slug)}.html")
     urls += [SITE + "/", SITE + "/a/", SITE + "/feed.xml"]
     urls += result.get("urls") or []
-    return urls
+    skip = set(result.get("noindex") or [])  # 記事が少なくて検索に出さないページは送らない
+    return [u for u in urls if u not in skip]
 
 
 def save_git(message: str, pages=False, ids=()) -> str:

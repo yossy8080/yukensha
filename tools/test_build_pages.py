@@ -299,7 +299,12 @@ class TestBuiltSite(unittest.TestCase):
         locs = [e.text for e in tree.getroot().findall("s:url/s:loc", ns)]
         m, p, g = self.expected_counts()
         nf = len(bp.clean_features(bp.read_json(ROOT / "data" / "features.json", [])))
-        self.assertEqual(len(locs), len(bp.FIXED_PAGES) + 1 + len(self.items) + 3 + len(m) + len(p) + len(g) + (1 + nf if nf else 0))
+        # 記事の少ない g/・p/・m/ のページ（noindex）は sitemap に入れない
+        thin = {bp.page_url(f.relative_to(ROOT).as_posix()) for d in ("m", "p", "g") for f in (ROOT / d).glob("*.html")
+                if '<meta name="robots" content="noindex">' in f.read_text(encoding="utf-8")}
+        self.assertGreater(len(thin), 0)
+        self.assertEqual(len(locs), len(bp.FIXED_PAGES) + 1 + len(self.items) + 3 + len(m) + len(p) + len(g) - len(thin) + (1 + nf if nf else 0))
+        self.assertEqual(set(locs) & thin, set())
         self.assertEqual(len(set(locs)), len(locs))
         for u in ("https://yukensha.com/a/", "https://yukensha.com/m/", "https://yukensha.com/p/", "https://yukensha.com/g/"):
             self.assertIn(u, locs)
@@ -375,11 +380,13 @@ class TestBuiltSite(unittest.TestCase):
             if expect:
                 self.assertIn("IndexNow：テスト", msg)
         it = self.news[0]
-        urls = rs.indexnow_urls({"terms": {it["id"]: ["x"]}, "urls": ["https://yukensha.com/m/"]}, [it["id"]])
+        urls = rs.indexnow_urls({"terms": {it["id"]: ["x", "y"]}, "urls": ["https://yukensha.com/m/"],
+                                 "noindex": ["https://yukensha.com/g/y.html"]}, [it["id"]])
         for u in (f"https://yukensha.com/a/{it['id']}.html", f"https://yukensha.com/m/{it['ministry']}.html",
                   "https://yukensha.com/g/x.html", "https://yukensha.com/", "https://yukensha.com/a/",
                   "https://yukensha.com/feed.xml", "https://yukensha.com/m/"):
             self.assertIn(u, urls)
+        self.assertNotIn("https://yukensha.com/g/y.html", urls)  # noindex のページは送らない
 
     def test_no_unapproved_photos(self):
         bad = {"/" + p["src"] for it in self.items for p in it.get("photos") or [] if not bp.photo_ok(p)}
@@ -529,6 +536,101 @@ class TestInCopy(CopyCase):
         self.assertIn("M\tfeed.xml", out)
         self.assertIn("M\tm/index.html", out)
         self.assertEqual(rs.git("status", "--porcelain", "--", *rs.PAGE_PATHS)[1], "")
+
+
+class TestThinPages(CopyCase):
+    """記事が MIN_ARTICLES_INDEX（3）件未満の g/・p/ は noindex・sitemap に入れない。増えれば次の build で戻る。
+    data/glossary_pages.json に intro がある用語は1件でも index。"""
+    NOINDEX = '<meta name="robots" content="noindex">'
+
+    def state(self, rel):
+        """(noindex か, sitemap にあるか)"""
+        t = (self.tmp / rel).read_text(encoding="utf-8")
+        sm = (self.tmp / "sitemap.xml").read_text(encoding="utf-8")
+        return self.NOINDEX in t, f"<loc>{bp.page_url(rel)}</loc>" in sm
+
+    def add_copies(self, it, n):
+        """記事 it の写し（id だけ違う）を n 件足す。"""
+        path = self.tmp / "data" / ("local_news.json" if "pref" in it else "news.json")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data += [dict(it, id=f"{it['id']}-copy{i}") for i in range(n)]
+        path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+    def term_counts(self, r):
+        n = {}
+        for slugs in r["terms"].values():
+            for s in slugs:
+                n[s] = n.get(s, 0) + 1
+        return n
+
+    def test_terms(self):
+        self.assertEqual(bp.MIN_ARTICLES_INDEX, 3)
+        r = bp.build(self.tmp)
+        n = self.term_counts(r)
+        two = next(s for s, c in n.items() if c == 2)
+        three = next(s for s, c in n.items() if c == 3)
+        self.assertEqual(self.state(f"g/{two}.html"), (True, False))
+        self.assertIn(bp.page_url(f"g/{two}.html"), r["noindex"])
+        self.assertEqual(self.state(f"g/{three}.html"), (False, True))
+        self.assertNotIn(bp.page_url(f"g/{three}.html"), r["noindex"])
+        # 用語集の一覧はそのまま index で、薄いページへのリンクも残す
+        idx = (self.tmp / "g" / "index.html").read_text(encoding="utf-8")
+        self.assertNotIn(self.NOINDEX, idx)
+        self.assertIn(f'href="{bp.g_href(two)}"', idx)
+        self.assertIn("<loc>https://yukensha.com/g/</loc>", (self.tmp / "sitemap.xml").read_text(encoding="utf-8"))
+        # 記事が3件になれば、次の build で index・sitemap に戻る
+        items = {it["id"]: it for it in json.loads((self.tmp / "data" / "news.json").read_text(encoding="utf-8"))
+                 + json.loads((self.tmp / "data" / "local_news.json").read_text(encoding="utf-8"))}
+        aid = next(a for a, ss in r["terms"].items() if two in ss)
+        self.add_copies(items[aid], 1)
+        r2 = bp.build(self.tmp)
+        self.assertEqual(self.term_counts(r2)[two], 3)
+        self.assertEqual(self.state(f"g/{two}.html"), (False, True))
+        self.assertNotIn(bp.page_url(f"g/{two}.html"), r2["noindex"])
+
+    def test_term_with_intro(self):
+        r = bp.build(self.tmp)
+        n = self.term_counts(r)
+        gl = json.loads((self.tmp / "data" / "glossary.json").read_text(encoding="utf-8"))
+        e = next(x for x in gl if n.get(bp.term_slug(x["term"])) == 1)
+        rel = f"g/{bp.term_slug(e['term'])}.html"
+        self.assertEqual(self.state(rel), (True, False))
+        (self.tmp / "data" / "glossary_pages.json").write_text(json.dumps({e["term"]: {"intro": ["説明の段落。"]}}, ensure_ascii=False), encoding="utf-8")
+        r = bp.build(self.tmp)
+        self.assertEqual(self.state(rel), (False, True))  # intro があれば1件でも index
+        self.assertNotIn(bp.page_url(rel), r["noindex"])
+        (self.tmp / "data" / "glossary_pages.json").write_text(json.dumps({e["term"]: {"intro": ["  "], "refs": []}}, ensure_ascii=False), encoding="utf-8")
+        bp.build(self.tmp)
+        self.assertEqual(self.state(rel), (True, False))  # 空の intro は無いのと同じ
+
+    def test_prefs(self):
+        r = bp.build(self.tmp)
+        local = json.loads((self.tmp / "data" / "local_news.json").read_text(encoding="utf-8"))
+        count = {}
+        for it in local:
+            for p in dict.fromkeys([it["pref"], *(it.get("pref_also") or [])]):
+                count[p] = count.get(p, 0) + 1
+        thin = [p for p, c in count.items() if c < 3 and (self.tmp / "p" / f"{p}.html").is_file()]
+        full = [p for p, c in count.items() if c >= 3 and (self.tmp / "p" / f"{p}.html").is_file()]
+        self.assertTrue(thin)
+        for p in thin:
+            self.assertEqual(self.state(f"p/{p}.html"), (True, False), p)
+        for p in full:
+            self.assertEqual(self.state(f"p/{p}.html"), (False, True), p)
+        # 都道府県の一覧・local.html はそのまま index で、リンクも残す
+        for f in ("p/index.html", "local.html"):
+            t = (self.tmp / f).read_text(encoding="utf-8")
+            self.assertNotIn(self.NOINDEX, t, f)
+            self.assertIn(f'href="/p/{thin[0]}.html"', t, f)
+        # 3件になれば戻る
+        pid = thin[0]
+        it = next(x for x in local if x["pref"] == pid)
+        self.add_copies(it, 3 - count[pid])
+        r2 = bp.build(self.tmp)
+        self.assertEqual(self.state(f"p/{pid}.html"), (False, True))
+        self.assertNotIn(f"https://yukensha.com/p/{pid}.html", r2["noindex"])
+        self.assertTrue(all(u.startswith(("https://yukensha.com/g/", "https://yukensha.com/p/", "https://yukensha.com/m/")) for u in r["noindex"]))
+        self.assertEqual(set(r["urls"]) & set(r["noindex"]), set())  # IndexNow に送る URL にも入れない
 
 
 class TestFeatures(CopyCase):
