@@ -5,8 +5,26 @@
   <link rel="alternate" type="text/html" href="https://yukensha.com/"/>
   <link rel="self" type="application/atom+xml" href="https://yukensha.com/feed.xml"/>
   <id>https://yukensha.com/</id>
-  <updated>2026-12-13T15:04:18+09:00</updated>
+  <updated>2026-12-13T22:16:49+09:00</updated>
   <author><name>有権者</name><uri>https://yukensha.com/</uri></author>
+  <entry>
+    <title>山梨県甲府市の養豚場で豚熱　国内110例目</title>
+    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-13-maff-tonnetsu-yamanashi-110.html"/>
+    <id>https://yukensha.com/a/2026-12-13-maff-tonnetsu-yamanashi-110.html</id>
+    <published>2026-12-13T22:16:49+09:00</published>
+    <updated>2026-12-13T22:16:49+09:00</updated>
+    <category term="農林水産省"/>
+    <summary>農林水産省は12月13日、山梨県甲府市の養豚農場で豚熱（CSF）の患畜が確認されたと発表しました。国内110例目です。農水省は防疫対策本部を持ち回りで開き、今後の対応方針を決めました。</summary>
+  </entry>
+  <entry>
+    <title>官房長官「最後の政権に」　拉致問題の政府シンポジウムで挨拶</title>
+    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-12-kantei-rachi-symposium.html"/>
+    <id>https://yukensha.com/a/2026-12-12-kantei-rachi-symposium.html</id>
+    <published>2026-12-13T22:16:49+09:00</published>
+    <updated>2026-12-13T22:16:49+09:00</updated>
+    <category term="首相官邸"/>
+    <summary>木原官房長官は12月12日、都内で開かれた政府主催の拉致問題に関するシンポジウムで挨拶し、「高市内閣で拉致問題を解決する」との決意のもと、あらゆる手段を尽くして取り組むと述べました。</summary>
+  </entry>
   <entry>
     <title>食料品の消費税1％と就業者負担軽減支援金：いつから・だれが・いくら？</title>
     <link rel="alternate" type="text/html" href="https://yukensha.com/t/shohizei-1pct-shienkin.html"/>
@@ -483,24 +501,6 @@
     <updated>2026-12-08T22:58:39+09:00</updated>
     <category term="外務省"/>
     <summary>外務省は12月8日、日本とカザフスタンの両政府が、両国の間の定期便の運航のルールを定める航空協定について実質合意したと発表しました。</summary>
-  </entry>
-  <entry>
-    <title>10月の経常収支1兆9034億円の黒字　貿易収支は赤字に</title>
-    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-08-mof-kokusai-shushi-2610.html"/>
-    <id>https://yukensha.com/a/2026-12-08-mof-kokusai-shushi-2610.html</id>
-    <published>2026-12-08T22:58:39+09:00</published>
-    <updated>2026-12-08T22:58:39+09:00</updated>
-    <category term="財務省"/>
-    <summary>財務省は12月8日、10月の国際収支（速報）を公表しました。海外との取引で得た経常収支は1兆9034億円の黒字でしたが、輸入の増え方が輸出を上回り、貿易収支は5421億円の赤字になりました。</summary>
-  </entry>
-  <entry>
-    <title>10月の実質賃金0.9%増、10か月連続のプラス</title>
-    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-08-mhlw-maikin-2610.html"/>
-    <id>https://yukensha.com/a/2026-12-08-mhlw-maikin-2610.html</id>
-    <published>2026-12-08T22:58:39+09:00</published>
-    <updated>2026-12-08T22:58:39+09:00</updated>
-    <category term="厚生労働省"/>
-    <summary>厚生労働省は12月8日、毎月勤労統計調査の10月分速報を公表しました。物価の上がり分を差し引いた実質賃金（現金給与総額）は前の年の同じ月より0.9%増え、10か月続けてプラスでした。</summary>
   </entry>
   <entry>
     <title>税制改正大綱 2027（令和9年度）：いつ決まる？手取りはどう変わる？</title>
