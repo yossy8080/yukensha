@@ -820,9 +820,10 @@ class TestFeatures(CopyCase):
         code, out = rs.git("log", "-1", "--format=%s")
         self.assertEqual(out, f"特集を公開：{d['title']}")
         code, out = rs.git("show", "--name-status", "--format=", "HEAD")
-        for x in ("A\tdata/features.json", f"A\tt/{SAMPLE_SLUG}.html", "M\tt/index.html", "M\tsitemap.xml", "M\tfeed.xml"):
+        for x in ("A\tdata/features.json", f"A\tt/{SAMPLE_SLUG}.html", "M\tt/index.html", "M\tsitemap.xml", "M\tfeed.xml", "M\tllms.txt"):
             self.assertIn(x, out)
-        self.assertNotIn("\ta/", out)
+        # 特集へのリンクで変わった記事ページ（a/）と llms.txt も同じコミットに入る（作業ツリーに残らない）
+        self.assertEqual(rs.git("status", "--porcelain", "--", "a", "llms.txt")[1], "")
         self.assertEqual(rs.git("remote")[1], "")
         # 書き直し：同じ slug は置きかえ。published_at は最初のまま、updated_at は新しく
         d["title"] = "【サンプル】書き直した題名"
@@ -882,6 +883,20 @@ class TestFeatureLinks(unittest.TestCase):
         self.assertIn("https://yukensha.com/t/tori.html", s)
         self.assertIn("https://yukensha.com/a/a0.html", s)
         self.assertEqual(s.count("/a/a"), 20)
+        # 題名の [ ] や改行・CR で llms.txt のリンクの形が崩れない
+        self.items[0]["title"] = "題名[1]\n2行目"
+        self.items[0]["summary"] = "要約\r\nつづき"
+        s = bp.llms_txt(self.items, self.feats, ctx)
+        self.assertNotIn("\r", s)
+        self.assertIn("- [題名［1］ 2行目](https://yukensha.com/a/a0.html): 2026-12-01・農林水産省。要約 つづき", s)
+        self.assertIn("(https://yukensha.com/t/tori.html): 一文目。\n", s)
+
+    def test_first_sentence(self):
+        self.assertEqual(bp.first_sentence("一文目。二文目。"), "一文目。")
+        self.assertEqual(bp.first_sentence("いつから？"), "いつから？")
+        self.assertEqual(bp.first_sentence("あ" * 80), "あ" * 70 + "…")
+        self.assertEqual(bp.first_sentence("   "), "")
+        self.assertEqual(bp.first_sentence(["x"]), "")
 
 
 if __name__ == "__main__":

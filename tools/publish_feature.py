@@ -104,7 +104,8 @@ def publish(slug: str, root=ROOT, push=True, now=None) -> str:
     rs.ROOT = root
     if not (root / ".git").exists():
         return "\n".join(lines + ["（git のフォルダではないので、コミットはしていません）"])
-    paths = ("data/features.json", "t", "sitemap.xml", "feed.xml")
+    # a/ は記事ページの「この話題をくわしく（特集）」が変わるため、llms.txt は特集の一覧が変わるため
+    paths = ("data/features.json", "t", "a", "sitemap.xml", "feed.xml", "llms.txt")
     code, out = rs.git("add", "-A", "--", *paths)
     if code != 0:
         return "\n".join(lines + [f"（git add できませんでした：{out[-200:]}）"])

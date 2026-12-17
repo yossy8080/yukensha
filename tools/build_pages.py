@@ -346,17 +346,29 @@ def related_html(related, ctx: Ctx) -> str:
     return f'<section class="ap-sec ap-related" aria-labelledby="ap-related"><h2 class="ap-h2" id="ap-related">関連する記事</h2><ul class="ap-rel">{lis}</ul></section>'
 
 
+def first_sentence(s, n=70) -> str:
+    """特集の lead などの最初の1文（改行は空白に。長ければ n 字で切る）。文字列でなければ ""。"""
+    if not isinstance(s, str):
+        return ""
+    s = re.sub(r"\s+", " ", s).strip()
+    head, sep, _ = s.partition("。")
+    if len(head) > n:
+        return head[:n] + "…"
+    return head + sep
+
+
+def md_text(s) -> str:
+    """llms.txt（マークダウン）に入れる文字：改行・CR を空白に、[ ] を全角に（リンクの形を崩さない）。"""
+    return re.sub(r"\s+", " ", str(s or "")).replace("[", "［").replace("]", "］").strip()
+
+
 def features_html(feats) -> str:
     """記事ページの「この話題をくわしく（特集）」：記事から特集（まとめのページ）へ戻るリンク。"""
     if not feats:
         return ""
-    def short(s, n=70):  # 特集の lead は長いので、最初の1文（長ければ n 字で切る）だけ
-        s = str(s or "").split("。")[0]
-        return s[:n] + "…" if len(s) > n else (s + "。" if s else "")
-
     lis = "".join(f'<li><a href="/t/{esc(f["slug"])}.html">{esc(f.get("title"))}</a>'
-                  + (f'<span class="ap-rel-meta">{esc(short(f.get("lead")))}</span>' if f.get("lead") else "") + "</li>"
-                  for f in feats)
+                  + (f'<span class="ap-rel-meta">{esc(first_sentence(f.get("lead")))}</span>' if first_sentence(f.get("lead")) else "")
+                  + "</li>" for f in feats)
     return (f'<section class="ap-sec ap-related ap-features" aria-labelledby="ap-features"><h2 class="ap-h2" id="ap-features">'
             f'この話題をくわしく（特集）</h2><ul class="ap-rel">{lis}</ul></section>')
 
@@ -409,12 +421,15 @@ def llms_txt(items, features, ctx: Ctx) -> str:
              f"- [このサイトについて]({SITE}/about.html): 編集方針・出典の扱い", ""]
     if features:
         lines += ["## 特集", ""]
-        lines += [f"- [{f.get('title')}]({SITE}/t/{f['slug']}.html): {f.get('lead') or ''}".rstrip(": ") for f in features]
+        for f in features:
+            lead = md_text(first_sentence(f.get("lead"), 200))
+            lines.append(f"- [{md_text(f.get('title'))}]({SITE}/t/{f['slug']}.html)" + (f": {lead}" if lead else ""))
         lines.append("")
     lines += ["## 新しい記事", ""]
     for it in items[:30]:
-        s = (it.get("summary") or "").replace("\n", " ")
-        lines.append(f"- [{it.get('title')}]({SITE}/a/{it['id']}.html): {it.get('date')}・{ctx.name(it, ctx.gid(it))}。{s}")
+        meta = "・".join(x for x in (md_text(it.get("date")), md_text(ctx.name(it, ctx.gid(it)))) if x)
+        desc = "。".join(x for x in (meta, md_text(it.get("summary"))) if x)
+        lines.append(f"- [{md_text(it.get('title'))}]({SITE}/a/{it['id']}.html)" + (f": {desc}" if desc else ""))
     lines += ["", "## Optional", "", f"- [RSS（Atom）]({SITE}/feed.xml)", f"- [サイトマップ]({SITE}/sitemap.xml)", ""]
     return "\n".join(lines)
 
@@ -499,8 +514,7 @@ def article_page(it, ctx: Ctx, newer, older, words=(), related=(), feats=()) -> 
   {source_line(it)}{refs_line(it)}
   {f'<p class="tags">{tags}</p>' if tags else ""}
 </article>
-{features_html(feats)}
-{words_html(words)}
+{features_html(feats)}{words_html(words)}
 {related_html(related, ctx)}
 <nav class="ap-links" aria-label="ほかの記事">
   <p class="ap-actions"><a class="ap-btn" href="{esc(ctx.view_href(it))}">3Dの記事ビューで読む</a>{f'<a class="ap-btn" href="{esc(ctx.list_href(it, gid))}">{esc(gname)}の記事一覧</a>' if gname else ""}<a class="ap-btn" href="/a/">すべての記事</a></p>
