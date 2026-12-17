@@ -6,6 +6,8 @@
 - g/<用語>.html・g/index.html 用語集（data/glossary.json の語のうち、記事に出てくるものだけ。
   data/glossary_pages.json があれば説明文 intro と参考リンク refs も出す。無くてもよい）
 - t/<slug>.html・t/index.html 特集（data/features.json。無ければ []。背景の章・これからの予定・よくある質問・関連する記事）
+- 記事ページには、その記事に関係する特集（t/）へのリンク「この話題をくわしく（特集）」も入れる（最大2件）
+- llms.txt（AI 検索むけのサイト案内：主なページ・特集・新しい記事 30件）
 - feed.xml（Atom・新しい記事 50件 + 特集）と sitemap.xml（決まったページ + /a/ + 全記事 + m/ p/ g/ + 特集があれば t/）
 - ministries.html・local.html の <!-- STATIC-LIST --> と pledges.html の <!-- STATIC-PLEDGES --> のあいだに、文字だけの一覧を入れる
 - 公開をやめた記事・記事の無くなった府省・県・用語・data/features.json から消えた特集のページは消す。index.html は消さない
@@ -344,6 +346,79 @@ def related_html(related, ctx: Ctx) -> str:
     return f'<section class="ap-sec ap-related" aria-labelledby="ap-related"><h2 class="ap-h2" id="ap-related">関連する記事</h2><ul class="ap-rel">{lis}</ul></section>'
 
 
+def features_html(feats) -> str:
+    """記事ページの「この話題をくわしく（特集）」：記事から特集（まとめのページ）へ戻るリンク。"""
+    if not feats:
+        return ""
+    def short(s, n=70):  # 特集の lead は長いので、最初の1文（長ければ n 字で切る）だけ
+        s = str(s or "").split("。")[0]
+        return s[:n] + "…" if len(s) > n else (s + "。" if s else "")
+
+    lis = "".join(f'<li><a href="/t/{esc(f["slug"])}.html">{esc(f.get("title"))}</a>'
+                  + (f'<span class="ap-rel-meta">{esc(short(f.get("lead")))}</span>' if f.get("lead") else "") + "</li>"
+                  for f in feats)
+    return (f'<section class="ap-sec ap-related ap-features" aria-labelledby="ap-features"><h2 class="ap-h2" id="ap-features">'
+            f'この話題をくわしく（特集）</h2><ul class="ap-rel">{lis}</ul></section>')
+
+
+def features_of(items, features, terms_of, gl, n=2) -> dict:
+    """記事 id → その記事に関係する特集（最大 n 件）。特集の related_article_ids に入っている記事が先、
+    次に特集の related_terms の言葉が記事に出てくるもの（重なる言葉が多い順）。
+    「閣議決定」「GDP」のように多くの記事に出る言葉（全記事の 3%・最低 15件 より多い）は使わない
+    （それだけで関係の薄い特集が付いてしまうため）。"""
+    df = {}
+    for ts in terms_of.values():
+        for t in set(ts):
+            df[t] = df.get(t, 0) + 1
+    common = max(15, len(items) * 3 // 100)
+    out = {}
+    fterms = []
+    for f in features:
+        ts = set()
+        for t in lst(f.get("related_terms")):
+            e = gl.by_key.get(t) if isinstance(t, str) else None
+            if e and df.get(e["term"], 0) <= common:
+                ts.add(e["term"])
+        fterms.append((f, set(str(x) for x in lst(f.get("related_article_ids"))), ts))
+    for it in items:
+        mine = set(terms_of[it["id"]])
+        scored = []
+        for i, (f, ids, ts) in enumerate(fterms):
+            hit = len(mine & ts)
+            if it["id"] in ids:
+                scored.append((0, -hit, i, f))
+            elif hit >= 2 or (hit == 1 and len(ts) <= 2):  # 言葉の多い特集は2語以上重なったときだけ
+                scored.append((1, -hit, i, f))
+        scored.sort(key=lambda s: s[:3])
+        out[it["id"]] = [f for *_, f in scored[:n]]
+    return out
+
+
+def llms_txt(items, features, ctx: Ctx) -> str:
+    """llms.txt（AI 検索むけのサイト案内。https://llmstxt.org の形）：サイトの説明・主なページ・特集・新しい記事 30件。"""
+    lines = ["# 有権者（yukensha.com）", "",
+             "> 日本の官邸・各府省・都道府県の公式発表を、初めての人でもわかるように要約・解説する政治ニュースサイト。"
+             "出典は公式ページだけで、良い・悪いの評価は載せない。各記事に出典（公式ページの URL）を明記している。", "",
+             "## 主なページ", "",
+             f"- [記事一覧]({SITE}/a/): 公開中のすべての記事（新しい順）",
+             f"- [特集]({SITE}/t/): 予算・税制など、検索の多いテーマを1ページにまとめた解説",
+             f"- [府省ごとの記事]({SITE}/m/): 官邸・各府省ごとの記事一覧",
+             f"- [都道府県ごとの記事]({SITE}/p/): 都道府県の公式発表の要約",
+             f"- [用語集]({SITE}/g/): 記事に出てくる政治・行政の言葉の説明",
+             f"- [公約チェッカー]({SITE}/pledges.html): 国政政党の公約と、その後の動き",
+             f"- [このサイトについて]({SITE}/about.html): 編集方針・出典の扱い", ""]
+    if features:
+        lines += ["## 特集", ""]
+        lines += [f"- [{f.get('title')}]({SITE}/t/{f['slug']}.html): {f.get('lead') or ''}".rstrip(": ") for f in features]
+        lines.append("")
+    lines += ["## 新しい記事", ""]
+    for it in items[:30]:
+        s = (it.get("summary") or "").replace("\n", " ")
+        lines.append(f"- [{it.get('title')}]({SITE}/a/{it['id']}.html): {it.get('date')}・{ctx.name(it, ctx.gid(it))}。{s}")
+    lines += ["", "## Optional", "", f"- [RSS（Atom）]({SITE}/feed.xml)", f"- [サイトマップ]({SITE}/sitemap.xml)", ""]
+    return "\n".join(lines)
+
+
 def related_items(items, ctx: Ctx, terms_of, n=4) -> dict:
     """関連する記事：同じ用語 ×3 + 同じタグ ×2 + 同じ府省（県）×1。同点は新しい記事が先。その記事自身は入れない。"""
     info = {it["id"]: (set(terms_of[it["id"]]), set(it.get("tags") or []), (ctx.is_local(it), ctx.gid(it))) for it in items}
@@ -362,7 +437,7 @@ def related_items(items, ctx: Ctx, terms_of, n=4) -> dict:
     return out
 
 
-def article_page(it, ctx: Ctx, newer, older, words=(), related=()) -> str:
+def article_page(it, ctx: Ctx, newer, older, words=(), related=(), feats=()) -> str:
     aid = it["id"]
     canonical = f"{SITE}/a/{aid}.html"
     gid = ctx.gid(it)
@@ -424,6 +499,7 @@ def article_page(it, ctx: Ctx, newer, older, words=(), related=()) -> str:
   {source_line(it)}{refs_line(it)}
   {f'<p class="tags">{tags}</p>' if tags else ""}
 </article>
+{features_html(feats)}
 {words_html(words)}
 {related_html(related, ctx)}
 <nav class="ap-links" aria-label="ほかの記事">
@@ -1197,12 +1273,13 @@ def build(root) -> dict:
     (root / "a").mkdir(exist_ok=True)
     keep = {"a": {"index.html"}, "m": {"index.html"}, "p": {"index.html"}, "g": {"index.html"}, "t": {"index.html"}}
     features = clean_features(read_json(root / "data" / "features.json", []))
+    feats_of = features_of(items, features, terms_of, gl)
     for grp in by_group.values():
         for i, it in enumerate(grp):  # grp は新しい順
             newer = grp[i - 1] if i > 0 else None
             older = grp[i + 1] if i + 1 < len(grp) else None
             words = [(t, slugs[t]) for t in terms_of[it["id"]] if t in slugs]
-            o.write(f"a/{it['id']}.html", article_page(it, ctx, newer, older, words, related[it["id"]]))
+            o.write(f"a/{it['id']}.html", article_page(it, ctx, newer, older, words, related[it["id"]], feats_of[it["id"]]))
             keep["a"].add(f"{it['id']}.html")
 
     noindex = set()  # 検索に出さない g/・m/・p/ のページ（"g/xx.html"）。sitemap・IndexNow にも入れない
@@ -1274,6 +1351,7 @@ def build(root) -> dict:
     extra = [(path, lm) for path, lm in extra if SITE + path not in noindex_urls]  # 薄いページは sitemap に入れない
     o.write("sitemap.xml", sitemap(items, extra))
     o.write("feed.xml", feed(items, ctx, features))
+    o.write("llms.txt", llms_txt(items, features, ctx))
     urls = [page_url(r) for r in o.changed + removed if r.endswith(".html") and r not in noindex]
     return {"pages": len(items), "written": o.written, "deleted": deleted, "removed": removed, "skipped": skipped,
             "changed": o.changed, "urls": urls, "noindex": sorted(noindex_urls),

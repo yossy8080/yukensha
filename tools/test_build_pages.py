@@ -848,6 +848,42 @@ class TestFeatures(CopyCase):
         self.assertEqual((self.tmp / "data" / "features.json").read_bytes(), before)
 
 
+class TestFeatureLinks(unittest.TestCase):
+    """記事 → 特集のリンク（features_of）と llms.txt。サイト全体は作らない（速い）。"""
+
+    def setUp(self):
+        self.gl = bp.Glossary([{"term": t, "aliases": [], "short": "x"} for t in ("閣議決定", "鳥インフルエンザ", "疑似患畜", "予備費", "概算要求")])
+        self.items = [{"id": f"a{i}", "title": f"記事{i}", "date": "2026-12-01", "ministry": "maff"} for i in range(20)]
+        self.terms = {it["id"]: ["閣議決定"] for it in self.items}  # 閣議決定は全部の記事に出る（よくある言葉）
+        self.terms["a1"] += ["鳥インフルエンザ", "疑似患畜"]
+        self.terms["a2"] += ["鳥インフルエンザ"]
+        self.terms["a3"] += ["概算要求"]
+        self.feats = [{"slug": "tori", "title": "鳥インフル特集", "lead": "一文目。二文目。",
+                       "related_terms": ["鳥インフルエンザ", "疑似患畜", "予備費", "閣議決定"], "related_article_ids": ["a5"]},
+                      {"slug": "yosan", "title": "予算特集", "related_terms": ["概算要求", "閣議決定"]}]
+
+    def test_features_of(self):
+        fo = bp.features_of(self.items, self.feats, self.terms, self.gl)
+        self.assertEqual([f["slug"] for f in fo["a1"]], ["tori"])   # 2語重なる
+        self.assertEqual(fo["a2"], [])                               # 言葉の多い特集で1語だけ → 付けない
+        self.assertEqual([f["slug"] for f in fo["a3"]], ["yosan"])  # 言葉の少ない特集（閣議決定を除くと1語）は1語でよい
+        self.assertEqual([f["slug"] for f in fo["a5"]], ["tori"])   # related_article_ids に入っている
+        self.assertEqual(fo["a9"], [])                               # 閣議決定だけでは付かない
+        h = bp.features_html(fo["a1"])
+        self.assertIn('href="/t/tori.html"', h)
+        self.assertIn("一文目。", h)
+        self.assertNotIn("二文目", h)
+        self.assertEqual(bp.features_html([]), "")
+
+    def test_llms_txt(self):
+        ctx = bp.Ctx([{"id": "maff", "name": "農林水産省"}], [])
+        s = bp.llms_txt(self.items, self.feats, ctx)
+        self.assertTrue(s.startswith("# 有権者"))
+        self.assertIn("https://yukensha.com/t/tori.html", s)
+        self.assertIn("https://yukensha.com/a/a0.html", s)
+        self.assertEqual(s.count("/a/a"), 20)
+
+
 if __name__ == "__main__":
     try:
         sys.stdout.reconfigure(encoding="utf-8")
