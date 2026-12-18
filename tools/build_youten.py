@@ -1,6 +1,8 @@
 """有権者：記事ごとの「要点画像」（この記事の要点）を作る
 
-使い方: python tools/build_youten.py [--force] [--id 記事id]
+使い方: python tools/build_youten.py [--force] [--id 記事id] [--drafts]
+- --drafts：下書きの試し作り。drafts/youten_drafts.json（{下書きid: 図データ}）を drafts/drafts.json の下書きの
+  府省・県と日付で drafts/youten_preview/<id>-youten.webp に作る（a/img には書かない。管理ページの下書きに出る）
 - data/youten.json の1件 = 1枚。a/img/<記事id>-youten.webp（1600x900・WebP 品質85）
   形（図解）：{"<記事id>": {head, src, blocks: [1〜3個]}}。blocks の type は wariai・jikei・nagare・taiwa・bars・kazu・note
   （中身は check_block と README の「要点画像」）。上から順に縦に並べて tools/youten_zukai.html に入れる
@@ -31,6 +33,7 @@ ZUKAI = Path(__file__).resolve().parent / "youten_zukai.html"  # 図解（blocks
 BROWSERS = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
             "C:/Program Files/Google/Chrome/Application/chrome.exe"]
 W, H, QUALITY = 1600, 900, 85
+PREVIEW_ID = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")  # 下書きの試し作りに使える id（review_server が出すものと同じ）
 
 
 class YoutenError(Exception):
@@ -370,9 +373,22 @@ def build(root=ROOT, force=False, only=None, log=print) -> dict:
             todo.append((aid, page_html, out, h))
         except (YoutenError, ValueError, KeyError, TypeError) as ex:
             res["errors"].append((aid, str(ex)))
+    for aid, h in render_all(root, todo, res, log):
+        hashes[aid] = h
+    if res["made"]:
+        img_dir.mkdir(parents=True, exist_ok=True)
+        text = json.dumps(dict(sorted(hashes.items())), ensure_ascii=False, indent=1) + "\n"
+        with open(hash_path, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+    return res
+
+
+def render_all(root: Path, todo: list, res: dict, log):
+    """todo = [(id, HTML, 出力先, hash)] を順に撮る。できた分の (id, hash) を返す（失敗は res["errors"] へ）。"""
     if todo and not res["browser"]:
         res["errors"] += [(aid, "Edge・Chrome が見つかりません") for aid, *_ in todo]
-        return res
+        return []
+    done = []
     if todo:
         tmp = Path(tempfile.mkdtemp(prefix="yk_youten_"))
         try:
@@ -382,16 +398,42 @@ def build(root=ROOT, force=False, only=None, log=print) -> dict:
                 except (YoutenError, OSError, subprocess.TimeoutExpired) as ex:
                     res["errors"].append((aid, str(ex)))
                     continue
-                hashes[aid] = h
+                done.append((aid, h))
                 res["made"].append((aid, step))
                 log(f"作成 {out.relative_to(root).as_posix()}（{out.stat().st_size // 1024}KB）"
                     + (f" ※はみ出すので文字を{step}段小さくしました" if step else ""))
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
-        img_dir.mkdir(parents=True, exist_ok=True)
-        text = json.dumps(dict(sorted(hashes.items())), ensure_ascii=False, indent=1) + "\n"
-        with open(hash_path, "w", encoding="utf-8", newline="") as f:
-            f.write(text)
+    return done
+
+
+def build_drafts(root=ROOT, log=print) -> dict:
+    """下書きの要点画像を試しに作る（drafts/youten_drafts.json → drafts/youten_preview/<id>-youten.webp）。
+    府省・県の名前と日付は drafts/drafts.json の下書きから。公開済みの a/img には書かない。毎回ぜんぶ作り直す。"""
+    root = Path(root)
+    data = read_json(root / "drafts" / "youten_drafts.json", {})
+    if not isinstance(data, dict):
+        raise YoutenError("drafts/youten_drafts.json の形が違います（{下書きid: {...}} のはず）")
+    src = {s["id"]: s.get("name", "") for s in read_json(root / "data" / "sources.json", [])}
+    pref = {p["id"]: p.get("name", "") for p in read_json(root / "data" / "prefectures.json", [])}
+    drafts = {d.get("id"): d for d in read_json(root / "drafts" / "drafts.json", []) if isinstance(d, dict)}
+    out_dir = root / "drafts" / "youten_preview"
+    res = {"made": [], "skipped": [], "errors": [], "browser": find_browser()}
+    todo = []
+    for did, e in data.items():
+        try:
+            d = drafts.get(did)
+            if d is None:
+                raise YoutenError("下書きにありません")
+            if not PREVIEW_ID.fullmatch(did) or ".." in did:
+                raise YoutenError("id がファイル名に使えません（英数字と - _ . だけ）")
+            check_entry(did, e)
+            local = d.get("scope") == "local"  # 地方の下書き（review_server の is_local と同じ）
+            name = pref.get(d.get("pref"), "") if local else src.get(d.get("ministry"), "")
+            todo.append((did, make_page(e, name, d.get("date", "")), out_dir / f"{did}-youten.webp", ""))
+        except (YoutenError, ValueError, KeyError, TypeError) as ex:
+            res["errors"].append((did, str(ex)))
+    render_all(root, todo, res, log)
     return res
 
 
@@ -399,13 +441,18 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="記事の要点画像（a/img/<id>-youten.webp）を作る")
     ap.add_argument("--force", action="store_true", help="変わっていなくても全部作り直す")
     ap.add_argument("--id", help="この記事だけ作る")
+    ap.add_argument("--drafts", action="store_true",
+                    help="下書き（drafts/youten_drafts.json）の画像を drafts/youten_preview/ に試し作り")
     a = ap.parse_args(argv)
     try:
-        r = build(ROOT, force=a.force, only=a.id)
+        r = build_drafts(ROOT) if a.drafts else build(ROOT, force=a.force, only=a.id)
     except YoutenError as ex:
         print("エラー:", ex)
         return 1
-    print(f"要点画像：作成 {len(r['made'])}枚・そのまま {len(r['skipped'])}枚")
+    if a.drafts:
+        print(f"要点画像（下書きの試し作り）：作成 {len(r['made'])}枚")
+    else:
+        print(f"要点画像：作成 {len(r['made'])}枚・そのまま {len(r['skipped'])}枚")
     for aid, why in r["errors"]:
         print(f"失敗 {aid}: {why}")
     return 1 if r["errors"] else 0

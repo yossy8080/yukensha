@@ -9,6 +9,7 @@
      すでに公開中の記事と同じ id の下書きは「書き直し」として、その記事を置きかえる
      地方の下書き（"scope": "local" と "pref": 都道府県id）は data/local_news.json に入れる（news.json には入れない）
   2. 「公開しない」を選んだものは drafts/rejected.json に移す
+     要点画像の図データ（drafts/youten_drafts.json）は、公開したものを data/youten.json に移し、公開しないものは消す
   3. 記事ごとのページ（a/）・府省別（m/）・都道府県別（p/）・用語（g/）・特集（t/）・feed.xml・sitemap.xml を作り直す
      （tools/build_pages.py。公開済みの記事の修正・非公開に戻すときも）
      その前に要点画像（tools/build_youten.py。data/youten.json の無い・変わった分だけ。失敗しても公開は止めない）
@@ -20,6 +21,7 @@
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -38,6 +40,10 @@ PORT = int(os.environ.get("YUKENSHA_PORT", "5600"))
 JST = dt.timezone(dt.timedelta(hours=9))
 EDITABLE = ("title", "summary", "points", "featured", "tags", "explain", "refs", "photos")
 PHOTO_DIR = "assets/photos/"
+# 下書きの要点画像の試し作り（tools/build_youten.py --drafts）。drafts/ の中で管理ページに出すのはこれだけ
+YOUTEN_NAME = r"[A-Za-z0-9_][A-Za-z0-9_.-]*-youten\.webp"
+YOUTEN_PREVIEW = re.compile(r"/drafts/youten_preview/" + YOUTEN_NAME)
+HIDDEN = ("drafts", "tools", ".git")  # サイトとしては見せないフォルダ
 
 
 def clean_photos(v, need_file=True) -> list:
@@ -219,6 +225,7 @@ def publish(body: dict) -> dict:
     write(DRAFTS, remaining)
     if rejected:
         write(REJECTED, read(REJECTED, []) + rejected)
+    move_youten([p["id"] for p in published], [d["id"] for d in rejected])
 
     parts = []
     if new:
@@ -232,6 +239,39 @@ def publish(body: dict) -> dict:
     msg = save_git("記事を" + "・".join(parts) + f"（{now[:10]}）", pages=True, ids=[p["id"] for p in published]) if parts else ""
     return {"published": new + lnew, "updated": updated + lupdated, "local_published": lnew, "local_updated": lupdated,
             "rejected": len(rejected), "remaining": len(remaining), "git": msg}
+
+
+def write_lf(p: Path, data):
+    with open(p, "w", encoding="utf-8", newline="") as f:
+        f.write(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+
+
+def move_youten(approved, rejected):
+    """要点画像の図データ（drafts/youten_drafts.json）：公開した下書きの分は data/youten.json に移し（同じ id は上書き）、
+    公開しなかった分は消す。ファイルが無い・壊れているときは何もしない（公開は止めない）。"""
+    src, dst = ROOT / "drafts" / "youten_drafts.json", ROOT / "data" / "youten.json"
+    try:
+        yd = read(src, {})
+        data = read(dst, {})
+    except (OSError, ValueError) as e:
+        print("要点画像の図データを移せませんでした:", e, flush=True)
+        return
+    if not isinstance(yd, dict) or not isinstance(data, dict):
+        return
+    move = [i for i in approved if i in yd]
+    drop = move + [i for i in rejected if i in yd]
+    if not drop:
+        return
+    try:
+        if move:
+            for i in move:
+                data[i] = yd[i]
+            write_lf(dst, data)  # 先に data/youten.json（途中で止まっても図データが消えないように）
+        for i in drop:
+            yd.pop(i, None)
+        write_lf(src, yd)
+    except OSError as e:
+        print("要点画像の図データを移せませんでした:", e, flush=True)
 
 
 def load_tool(name):
@@ -431,6 +471,22 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(ROOT), **kw)
 
+    def translate_path(self, path):
+        # 正規化したあとのパスでも確かめる（//drafts/・/./drafts/・%64rafts・大文字の Drafts などの回り道を止める）。
+        # drafts/ の中で出すのは youten_preview/<id>-youten.webp だけ。止めるものは無いファイルにして 404
+        p = super().translate_path(path)
+        base = Path(self.directory).resolve()
+        blocked = str(base / "__not_found__")
+        try:
+            rel = Path(p).resolve().relative_to(base)
+        except ValueError:
+            return blocked
+        parts = [x.lower() for x in rel.parts]
+        if parts and parts[0] in HIDDEN and not (
+                len(parts) == 3 and parts[:2] == ["drafts", "youten_preview"] and re.fullmatch(YOUTEN_NAME, rel.parts[2])):
+            return blocked
+        return p
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
@@ -489,6 +545,8 @@ class Handler(SimpleHTTPRequestHandler):
             self._json(read(LOCAL_NEWS, []))
         elif self.path == "/api/config":
             self._json(read(ROOT / "data" / "config.json", {}))
+        elif YOUTEN_PREVIEW.fullmatch(self.path.split("?")[0]) and ".." not in self.path:
+            super().do_GET()  # 下書きの要点画像の試し作り（drafts/ の中で出すのはこれだけ）
         elif self.path.startswith("/drafts/") or self.path.startswith("/tools/") or self.path.startswith("/.git"):
             self.send_error(404)  # 下書きや道具はサイトとしては見せない
         else:

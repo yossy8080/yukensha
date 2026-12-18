@@ -190,7 +190,12 @@ Google が記事を1件ずつ検索に出せるように、記事ごとに本文
 - 作る：`python tools/build_youten.py`（無い・変わった分だけ。`--force` で全部、`--id 記事id` で1件）→ `python tools/build_pages.py`。確認ページで公開すると両方とも自動で動く（画像が作れなくても公開は止まらない）
 - できるもの：`a/img/<記事id>-youten.webp`（できあがりの HTML の hash は `a/img/youten-hash.json`）。見た目は図解が `tools/youten_zukai.html`、古い形が `tools/youten_template.html`（紺の背景・BIZ UDPゴシック。Edge の headless で撮る）。見出しは 64px 以上・図の中の文字は 38px 以上（スマホでは約0.24倍で見られる）
 - 入りきらないときは余白 → 見出し → 図の文字の順に段階的に小さくする（図解は最大4段。下限は見出し56px・文字34px。「文字を〇段小さくしました」と出る）。それでも入らない（下・横にはみ出す・文字どうしが重なる）と「失敗 <id>: はみ出しました（OVERFLOW）」と出る（ほかの記事は作り続ける。その記事の画像は前のまま残るので、文字を短くして作り直す）
-- テスト：`python -m unittest tools/test_build_youten.py`
+- **毎日の流れ**（新しい下書きにも要点画像を付ける）
+  1. 毎日の下書き作り（Hermes の cron）が、`drafts/drafts.json` の下書きと一緒に図データを `drafts/youten_drafts.json`（`{"下書きid": {...}}`。形は `data/youten.json` と同じ）に書く
+  2. `python tools/build_youten.py --drafts` で試し作り：下書きの府省・県と日付を使って `drafts/youten_preview/<id>-youten.webp` を作る（公開済みの `a/img/` には書かない）。はみ出し・形の誤り・下書きに無い id は「失敗 <id>: …」と出る（終了コード 1）。直したらもう一度
+  3. 管理ページ（`python tools/review_server.py` → 下書きタブ）の各下書きに「この記事の要点（公開すると記事に付きます）」として画像が出る（押すと原寸）。画像が無い下書きには出ない
+  4. 「公開する」を押すと、その下書きの図データが `drafts/youten_drafts.json` から `data/youten.json` に移り（同じ id は上書き。書き直しの公開も同じ）、いつもどおり `a/img/` に画像ができて公開のコミットに入る。「公開しない」にした下書きの図データは消える。`drafts/youten_drafts.json` が無い・壊れていても公開は止まらない
+- テスト：`python -m unittest tools/test_build_youten.py tools/test_review_server_security.py`
 - 記事のページ（`a/`）では見出しのすぐ下（押すと画像だけを開く）、`index.html#a=…`・`local.html#a=…` の記事ビューでも同じ場所に出る（`data/youten.json` にある記事だけ）
 
 ## ルール
