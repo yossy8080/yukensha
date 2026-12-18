@@ -2,11 +2,13 @@
 
 使い方: python tools/build_youten.py [--force] [--id 記事id]
 - data/youten.json の1件 = 1枚。a/img/<記事id>-youten.webp（1600x900・WebP 品質85）
-  形：{"<記事id>": {head, lines: [3行], rows: [[項目, 中身] x3], bottom, src}}
-- tools/youten_template.html に文字を（エスケープして）入れ、Edge（無ければ Chrome）の headless で画面写真を撮る → Pillow で WebP
-- はみ出しの確認：ひな形の script が、はみ出さない一番大きい段を選んで <title> を "OK step=N" / "OVERFLOW" にする
-  （1回目に --dump-dom で読む）。step が 0 でないときは「文字を1段小さくした」と出す。OVERFLOW なら止まって id を出す
-- 作り直すのは中身が変わったものだけ：a/img/youten-hash.json に「1件の中身 + ひな形」の hash を覚えておく。
+  形（図解）：{"<記事id>": {head, src, blocks: [1〜3個]}}。blocks の type は wariai・jikei・nagare・taiwa・bars・kazu・note
+  （中身は check_block と README の「要点画像」）。上から順に縦に並べて tools/youten_zukai.html に入れる
+  古い形：{head, lines: [3行], rows: [[項目, 中身] x3], bottom, src} → tools/youten_template.html（そのまま使える）
+- 文字はエスケープしてから入れ（\n は <br>）、Edge（無ければ Chrome）の headless で画面写真を撮る → Pillow で WebP
+- はみ出しの確認：ひな形の script が、はみ出さない・重ならない一番大きい段を選んで <title> を "OK step=N" / "OVERFLOW" にする
+  （1回目に --dump-dom で読む）。step が 0 でないときは「文字を〇段小さくした」と出す。OVERFLOW なら止まって id を出す
+- 作り直すのは中身が変わったものだけ：a/img/youten-hash.json に「できあがりの HTML」の hash を覚えておく。
   --force は全部、--id はその1件だけ（hash が同じでも作り直す）
 - data/ の JSON には書き込まない。確認ページ（tools/review_server.py）の公開のときにも build_pages の前に呼ばれる
 """
@@ -15,6 +17,7 @@ import datetime as dt
 import hashlib
 import html
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -23,7 +26,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TEMPLATE = Path(__file__).resolve().parent / "youten_template.html"
+TEMPLATE = Path(__file__).resolve().parent / "youten_template.html"  # 古い形（lines・rows・bottom）
+ZUKAI = Path(__file__).resolve().parent / "youten_zukai.html"  # 図解（blocks）
 BROWSERS = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
             "C:/Program Files/Google/Chrome/Application/chrome.exe"]
 W, H, QUALITY = 1600, 900, 85
@@ -57,9 +61,98 @@ def articles(root: Path) -> dict:
     return out
 
 
+def _str(v, need=True) -> bool:
+    return isinstance(v, str) and (bool(v.strip()) or not need)
+
+
+def _num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0
+
+
+def _list(v, lo, hi) -> bool:
+    return isinstance(v, list) and lo <= len(v) <= hi
+
+
+def check_block(where, b):
+    """blocks の1個を検査する。おかしければ YoutenError。"""
+    def bad(msg):
+        raise YoutenError(f"{where}: {msg}")
+
+    if not isinstance(b, dict):
+        bad("オブジェクトではない")
+    t = b.get("type")
+    for k in ("title", "note"):
+        if k in b and not _str(b[k]):
+            bad(f"{k} は文字")
+    if t == "wariai":
+        parts = b.get("parts")
+        if not _list(parts, 2, 5):
+            bad("wariai の parts は2〜5個")
+        for p in parts:
+            if not isinstance(p, dict) or not _str(p.get("label"), need=False) or not _num(p.get("value")) or p["value"] <= 0:
+                bad("wariai の parts は {label, value（0より大きい数）}")
+            if "sub" in p and not _str(p["sub"], need=False):
+                bad("wariai の sub は文字")
+            if p.get("color") not in (None, "accent", "gray"):
+                bad('wariai の color は "accent" か "gray"')
+    elif t == "jikei":
+        steps = b.get("steps")
+        if not _list(steps, 3, 5):
+            bad("jikei の steps は3〜5個")
+        if any(not isinstance(s, dict) or not _str(s.get("d")) or not _str(s.get("t")) for s in steps):
+            bad("jikei の steps は {d, t}")
+    elif t == "nagare":
+        nodes = b.get("nodes")
+        if not _list(nodes, 2, 3):
+            bad("nagare の nodes は2〜3個")
+        if any(not isinstance(n, dict) or not all(_str(n.get(k)) for k in ("who", "big", "what")) for n in nodes):
+            bad("nagare の nodes は {who, big, what}")
+    elif t == "taiwa":
+        if not _str(b.get("mid")):
+            bad("taiwa に mid がありません")
+        for side in ("left", "right"):
+            s = b.get(side)
+            if not isinstance(s, dict) or not _str(s.get("name")) or not _list(s.get("items"), 1, 4) \
+                    or not all(_str(x) for x in s["items"]):
+                bad(f"taiwa の {side} は {{name, items（1〜4個）}}")
+        both = b.get("both")
+        if not isinstance(both, dict) or not _str(both.get("head")) or not _str(both.get("text")):
+            bad("taiwa の both は {head, text}")
+    elif t == "bars":
+        items = b.get("items")
+        if not _list(items, 2, 6):
+            bad("bars の items は2〜6個")
+        if any(not isinstance(i, dict) or not _str(i.get("label")) or not _num(i.get("value")) or not _str(i.get("text"))
+               for i in items):
+            bad("bars の items は {label, value（0以上の数）, text}")
+        if max(i["value"] for i in items) <= 0:
+            bad("bars の value がぜんぶ0")
+    elif t == "kazu":
+        cards = b.get("cards")
+        if not _list(cards, 2, 4):
+            bad("kazu の cards は2〜4枚")
+        if any(not isinstance(c, dict) or not _str(c.get("big")) or not _str(c.get("label", ""), need=False)
+               or ("sub" in c and not _str(c["sub"], need=False)) for c in cards):
+            bad("kazu の cards は {label, big, sub?}")
+    elif t == "note":
+        if not _str(b.get("text")):
+            bad("note に text がありません")
+    else:
+        bad(f"知らない type です（{t!r}）")
+
+
 def check_entry(aid, e):
     if not isinstance(e, dict):
         raise YoutenError(f"{aid}: 形が違います（オブジェクトではない）")
+    if "blocks" in e:  # 図解（tools/youten_zukai.html）
+        if not _str(e.get("head")) or not _str(e.get("src")):
+            raise YoutenError(f"{aid}: head・src のどれかがありません")
+        if not _list(e["blocks"], 1, 3):
+            raise YoutenError(f"{aid}: blocks は1〜3個")
+        for i, b in enumerate(e["blocks"]):
+            check_block(f"{aid}: blocks[{i}]", b)
+        return
+    # 古い形（lines・rows・bottom。tools/youten_template.html）
     if not e.get("head") or not e.get("bottom") or not e.get("src"):
         raise YoutenError(f"{aid}: head・bottom・src のどれかがありません")
     lines, rows = e.get("lines"), e.get("rows")
@@ -69,28 +162,142 @@ def check_entry(aid, e):
         raise YoutenError(f"{aid}: rows は [項目, 中身] を3つ")
 
 
-def fill(template: str, e: dict, name: str, date: str) -> str:
+def br(s) -> str:
+    """エスケープしてから改行（\\n）を <br> に。"""
+    return esc(s).replace("\n", "<br>")
+
+
+def _ymd(date: str):
+    if not isinstance(date, str):
+        raise YoutenError(f"記事の日付がありません（{date!r}）")
     y, m, d = (int(x) for x in date[:10].split("-"))
     dt.date(y, m, d)  # 日付として正しいか
-    parts = {
+    return y, m, d
+
+
+def _head(head) -> str:
+    # 見出しが2行になるときは空白（「令和7年の水害被害額　約3,100億円」の全角の空白）で折る
+    return "　".join(f'<span class="hp">{esc(p)}</span>' for p in re.split(r"[\s　]+", str(head).strip()))
+
+
+def _put(template: str, parts: dict) -> str:
+    # 1回で置き換える（入れた文字の中の {{…}} がもう一度置き換わらないように）
+    return re.sub(r"\{\{(\w+)\}\}", lambda m: parts.get(m.group(1), m.group(0)), template)
+
+
+def fill(template: str, e: dict, name: str, date: str) -> str:
+    """古い形（lines・rows・bottom）を tools/youten_template.html に入れる。"""
+    y, m, d = _ymd(date)
+    return _put(template, {
         "pill": esc(name),
         "date": f"{m}月{d}日",
-        # 見出しが2行になるときは空白（「令和7年の水害被害額　約3,100億円」の全角の空白）で折る
-        "head": "　".join(f'<span class="hp">{esc(p)}</span>' for p in re.split(r"[\s　]+", str(e["head"]).strip())),
+        "head": _head(e["head"]),
         "lines": "".join(f"<li>{esc(x)}</li>" for x in e["lines"]),
         "rows": "".join(f'<tr><td class="l">{esc(a)}</td><td class="ar">→</td><td>{esc(b)}</td></tr>' for a, b in e["rows"]),
         "bottom": esc(e["bottom"]),
         "src": esc(e["src"]),
-    }
-    out = template
-    for k, v in parts.items():
-        out = out.replace("{{" + k + "}}", v)
-    return out
+    })
 
 
-def entry_hash(e, name, date, template) -> str:
-    raw = json.dumps({"e": e, "name": name, "date": date}, ensure_ascii=False, sort_keys=True) + "\n" + template
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+# ---- 図解のブロック（見た目は tools/youten_zukai.html の CSS。.x = 重なりを調べる文字のかたまり） ----
+
+def _num_css(v) -> str:
+    return f"{float(v):g}"
+
+
+def blk_wariai(b) -> str:
+    parts, titled = b["parts"], bool(b.get("title"))
+    total = sum(p["value"] for p in parts)
+    segs, outs, n_plain = [], [], 0
+    for i, p in enumerate(parts):
+        col = p.get("color") or ""
+        if not col:
+            col = "alt" if n_plain % 2 else ""  # 色の指定が無い区切りが続くときは青を交互に
+            n_plain += 1
+        cls = "sg " + col + (" lft" if i == 0 and not titled and p["value"] / total >= 0.5 else "")
+        label, sub = p.get("label", "").strip(), p.get("sub", "").strip()
+        if titled:  # 細い帯：1行
+            inner = f'<div class="in f40">{br(label)}{(" " + br(sub)) if sub else ""}</div>' if label or sub else ""
+        else:
+            inner = ((f'<div class="in"><div class="f64">{br(label)}</div>' if label else '<div class="in">')
+                     + (f'<div class="f44">{br(sub)}</div>' if sub else "") + "</div>") if label or sub else ""
+        segs.append(f'<div class="{cls.strip()}" style="flex:{_num_css(p["value"])} 1 0">{inner}</div>')
+        olt = " ".join(x for x in (br(label), br(sub)) if x)
+        outs.append(f'<div class="ol x f38 {p.get("color") or ""}" style="display:none">{olt}</div>')
+    bar = f'<div class="wbar"><div class="bar">{"".join(segs)}</div><div class="wo">{"".join(outs)}</div></div>'
+    if titled:
+        bar = f'<div class="wt"><div class="wl x f44">{br(b["title"])}</div><div class="wb">{bar}</div></div>'
+    note = f'<div class="wnote x f40 gr">{br(b["note"])}</div>' if b.get("note") else ""
+    return bar + note
+
+
+def blk_jikei(b) -> str:
+    return '<div class="tl">' + "".join(
+        f'<div class="st{" now" if s.get("now") else ""}"><div class="dot"></div>'
+        f'<div class="d x f44">{br(s["d"])}</div><div class="t x f40">{br(s["t"])}</div></div>' for s in b["steps"]) + "</div>"
+
+
+def blk_nagare(b) -> str:
+    boxes = [f'<div class="box x{" o" if n.get("accent") else ""}"><div class="who f40">{br(n["who"])}</div>'
+             f'<div class="amt f62">{br(n["big"])}</div><div class="what f38">{br(n["what"])}</div></div>' for n in b["nodes"]]
+    return '<div class="row">' + '<div class="arr x">➜</div>'.join(boxes) + "</div>"
+
+
+def blk_taiwa(b) -> str:
+    def side(s, cls):
+        return (f'<div class="p x{cls}"><div class="nm f50">{br(s["name"])}</div><ul>'
+                + "".join(f'<li class="f40">{br(x)}</li>' for x in s["items"]) + "</ul></div>")
+    return (f'<div class="g">{side(b["left"], "")}<div class="mid x"><div class="x2">⇄</div>'
+            f'<div class="m f40 gr">{br(b["mid"])}</div></div>{side(b["right"], " r")}</div>'
+            f'<div class="both x"><div class="f40 gr">{br(b["both"]["head"])}</div>'
+            f'<div class="f52">{br(b["both"]["text"])}</div></div>')
+
+
+def blk_bars(b) -> str:
+    mx = max(i["value"] for i in b["items"])
+    rows = "".join(f'<div class="lb x f40">{br(i["label"])}</div><div class="tr">'
+                   f'<div class="fill" style="width:{i["value"] / mx * 100:.3f}%"></div><div class="bt x f40">{br(i["text"])}</div></div>'
+                   for i in b["items"])
+    title = f'<div class="bh x f40">{br(b["title"])}</div>' if b.get("title") else ""
+    return f'{title}<div class="bg">{rows}</div>'
+
+
+def blk_kazu(b) -> str:
+    cards = "".join(
+        f'<div class="card x{" o" if c.get("accent") else ""}">'
+        + (f'<div class="kl f40">{br(c["label"])}</div>' if c.get("label", "").strip() else "")
+        + f'<div class="kb f62">{br(c["big"])}</div>'
+        + (f'<div class="ks f38">{br(c["sub"])}</div>' if c.get("sub", "").strip() else "") + "</div>" for c in b["cards"])
+    title = f'<div class="kh x f40">{br(b["title"])}</div>' if b.get("title") else ""
+    return f'{title}<div class="cards n{len(b["cards"])}">{cards}</div>'
+
+
+def blk_note(b) -> str:
+    return f'<div class="nt x f38">{br(b["text"])}</div>'
+
+
+BLOCKS = {"wariai": blk_wariai, "jikei": blk_jikei, "nagare": blk_nagare, "taiwa": blk_taiwa,
+          "bars": blk_bars, "kazu": blk_kazu, "note": blk_note}
+
+
+def fill_zukai(template: str, e: dict, name: str, date: str) -> str:
+    """図解（blocks）を tools/youten_zukai.html に入れる。ブロックは上から順に縦に並べる。"""
+    y, m, d = _ymd(date)
+    blocks = "\n".join(f'<div class="blk b-{b["type"]}">{BLOCKS[b["type"]](b)}</div>' for b in e["blocks"])
+    return _put(template, {"pill": esc(name), "date": f"{y}年{m}月{d}日", "head": _head(e["head"]),
+                           "src": esc(e["src"]), "blocks": blocks})
+
+
+def make_page(e: dict, name: str, date: str) -> str:
+    """1件の HTML（blocks があれば図解、無ければ古い形）。"""
+    if "blocks" in e:
+        return fill_zukai(ZUKAI.read_text(encoding="utf-8"), e, name, date)
+    return fill(TEMPLATE.read_text(encoding="utf-8"), e, name, date)
+
+
+def entry_hash(page_html: str) -> str:
+    # できあがりの HTML（中身・府省の名前・日付・ひな形・ブロックの組み立て方をぜんぶ含む）の hash
+    return hashlib.sha256(page_html.encode("utf-8")).hexdigest()[:16]
 
 
 def run_browser(browser, args, tmp: Path, timeout=60):
@@ -140,7 +347,6 @@ def build(root=ROOT, force=False, only=None, log=print) -> dict:
         raise YoutenError("data/youten.json の形が違います（{記事id: {...}} のはず）")
     if only and only not in data:
         raise YoutenError(f"data/youten.json に {only} がありません")
-    template = TEMPLATE.read_text(encoding="utf-8")
     arts = articles(root)
     img_dir = root / "a" / "img"
     hash_path = img_dir / "youten-hash.json"
@@ -155,13 +361,14 @@ def build(root=ROOT, force=False, only=None, log=print) -> dict:
                 raise YoutenError("公開中の記事（news.json・local_news.json）にありません")
             check_entry(aid, e)
             it, name = arts[aid]
-            h = entry_hash(e, name, it.get("date", ""), template)
+            page_html = make_page(e, name, it.get("date", ""))
+            h = entry_hash(page_html)
             out = img_dir / f"{aid}-youten.webp"
             if not force and not only and out.exists() and hashes.get(aid) == h:
                 res["skipped"].append(aid)
                 continue
-            todo.append((aid, fill(template, e, name, it.get("date", "")), out, h))
-        except (YoutenError, ValueError, KeyError) as ex:
+            todo.append((aid, page_html, out, h))
+        except (YoutenError, ValueError, KeyError, TypeError) as ex:
             res["errors"].append((aid, str(ex)))
     if todo and not res["browser"]:
         res["errors"] += [(aid, "Edge・Chrome が見つかりません") for aid, *_ in todo]
