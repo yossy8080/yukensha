@@ -517,7 +517,7 @@ def article_page(it, ctx: Ctx, newer, older, words=(), related=(), feats=()) -> 
 {features_html(feats)}{words_html(words)}
 {related_html(related, ctx)}
 <nav class="ap-links" aria-label="ほかの記事">
-  <p class="ap-actions"><a class="ap-btn" href="{esc(ctx.view_href(it))}">3Dの記事ビューで読む</a>{f'<a class="ap-btn" href="{esc(ctx.list_href(it, gid))}">{esc(gname)}の記事一覧</a>' if gname else ""}<a class="ap-btn" href="/a/">すべての記事</a></p>
+  <p class="ap-actions"><a class="ap-btn" href="{esc(ctx.view_href(it))}" rel="nofollow">3Dの記事ビューで読む</a>{f'<a class="ap-btn" href="{esc(ctx.list_href(it, gid))}">{esc(gname)}の記事一覧</a>' if gname else ""}<a class="ap-btn" href="/a/">すべての記事</a></p>
   {f'<div class="ap-steps">{steps}</div>' if steps else ""}
 </nav>
 </div>"""

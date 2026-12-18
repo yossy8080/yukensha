@@ -116,9 +116,8 @@ async function main() {
     if (svg) svg.select(id);
     const p = id && prefMap[id];
     document.title = p ? `${p.name}のニュース — 有権者 地方` : BASE_TITLE;
-    const canon = $('link[rel="canonical"]');
-    // 記事のある県は静的なページ（p/<県id>.html）を検索に出す
-    if (canon) canon.href = "https://yukensha.com/" + (id && count[id] ? "p/" + encodeURIComponent(id) + ".html" : id ? "local.html?p=" + id : "local.html");
+    // canonical は local.html のまま変えない。?p= の URL は local.html の <head> で noindex にしている
+    // （以前は JS で p/<県>.html に書きかえていたが、Google はそれを使わず ?p= の URL を別ページとして登録していた）
     html.classList.toggle("lm-has-sel", !!id);
     if (p) live.textContent = `${p.name}：${count[id] ? `記事${count[id]}件` : "まだ記事がありません"}`;
     if (focus) $("#lm-p-name")?.focus({ preventScroll: true });
