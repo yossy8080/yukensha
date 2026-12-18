@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url><loc>https://yukensha.com/</loc></url>
   <url><loc>https://yukensha.com/ministries.html</loc></url>
   <url><loc>https://yukensha.com/pledges.html</loc></url>
@@ -17,15 +17,15 @@
   <url><loc>https://yukensha.com/a/2026-12-17-digital-ai-kudou-kaihatsu.html</loc><lastmod>2026-12-18T01:14:55+09:00</lastmod></url>
   <url><loc>https://yukensha.com/a/2026-12-16-mofa-g7-boueki-online.html</loc><lastmod>2026-12-18T01:14:55+09:00</lastmod></url>
   <url><loc>https://yukensha.com/a/2026-12-16-akita-akitashioki-kyougikai.html</loc><lastmod>2026-12-18T01:14:55+09:00</lastmod></url>
-  <url><loc>https://yukensha.com/a/2026-12-16-mlit-suigai-higai-r7.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod></url>
-  <url><loc>https://yukensha.com/a/2026-12-16-mhlw-sekimen-rousai-r7.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod></url>
-  <url><loc>https://yukensha.com/a/2026-12-16-mext-gakko-kihon-r8.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod></url>
+  <url><loc>https://yukensha.com/a/2026-12-16-mlit-suigai-higai-r7.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod><image:image><image:loc>https://yukensha.com/a/img/2026-12-16-mlit-suigai-higai-r7-youten.webp</image:loc></image:image></url>
+  <url><loc>https://yukensha.com/a/2026-12-16-mhlw-sekimen-rousai-r7.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod><image:image><image:loc>https://yukensha.com/a/img/2026-12-16-mhlw-sekimen-rousai-r7-youten.webp</image:loc></image:image></url>
+  <url><loc>https://yukensha.com/a/2026-12-16-mext-gakko-kihon-r8.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod><image:image><image:loc>https://yukensha.com/a/img/2026-12-16-mext-gakko-kihon-r8-youten.webp</image:loc></image:image></url>
   <url><loc>https://yukensha.com/a/2026-12-15-moj-tokutei-ginou-unyou.html</loc><lastmod>2026-12-18T01:14:55+09:00</lastmod></url>
   <url><loc>https://yukensha.com/a/2026-12-15-ishikawa-okunoto-shinbyouin.html</loc><lastmod>2026-12-18T01:14:55+09:00</lastmod></url>
-  <url><loc>https://yukensha.com/a/2026-12-16-shimane-gikai-11gatsu-shingi.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod></url>
-  <url><loc>https://yukensha.com/a/2026-12-16-mofa-nichibei-shuno.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod></url>
-  <url><loc>https://yukensha.com/a/2026-12-16-mofa-g20-session2.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod></url>
-  <url><loc>https://yukensha.com/a/2026-12-16-mof-katayama-kaiken-boei-zaigen.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod></url>
+  <url><loc>https://yukensha.com/a/2026-12-16-shimane-gikai-11gatsu-shingi.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod><image:image><image:loc>https://yukensha.com/a/img/2026-12-16-shimane-gikai-11gatsu-shingi-youten.webp</image:loc></image:image></url>
+  <url><loc>https://yukensha.com/a/2026-12-16-mofa-nichibei-shuno.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod><image:image><image:loc>https://yukensha.com/a/img/2026-12-16-mofa-nichibei-shuno-youten.webp</image:loc></image:image></url>
+  <url><loc>https://yukensha.com/a/2026-12-16-mofa-g20-session2.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod><image:image><image:loc>https://yukensha.com/a/img/2026-12-16-mofa-g20-session2-youten.webp</image:loc></image:image></url>
+  <url><loc>https://yukensha.com/a/2026-12-16-mof-katayama-kaiken-boei-zaigen.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod><image:image><image:loc>https://yukensha.com/a/img/2026-12-16-mof-katayama-kaiken-boei-zaigen-youten.webp</image:loc></image:image></url>
   <url><loc>https://yukensha.com/a/2026-12-15-soumu-kagaku-kenkyu.html</loc><lastmod>2026-12-15T22:29:28+09:00</lastmod></url>
   <url><loc>https://yukensha.com/a/2026-12-15-mofa-israel-denwa.html</loc><lastmod>2026-12-15T22:29:28+09:00</lastmod></url>
   <url><loc>https://yukensha.com/a/2026-12-15-mof-toushi-kyogi-iinkai.html</loc><lastmod>2026-12-15T22:29:28+09:00</lastmod></url>
@@ -34,9 +34,9 @@
   <url><loc>https://yukensha.com/a/2026-12-15-mext-ryugakusei-kaizen.html</loc><lastmod>2026-12-15T22:29:28+09:00</lastmod></url>
   <url><loc>https://yukensha.com/a/2026-12-15-meti-yushutsu-kanri-seirei.html</loc><lastmod>2026-12-15T22:29:28+09:00</lastmod></url>
   <url><loc>https://yukensha.com/a/2026-12-15-ishikawa-douro-keikai.html</loc><lastmod>2026-12-15T22:29:28+09:00</lastmod></url>
-  <url><loc>https://yukensha.com/a/2026-12-16-shiga-kokudo-riyo-keikaku-toushin.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod></url>
-  <url><loc>https://yukensha.com/a/2026-12-16-nagano-chijikai-kyufutsuki-zeigaku-kojo.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod></url>
-  <url><loc>https://yukensha.com/a/2026-12-16-mofa-nichii-shuno.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod></url>
+  <url><loc>https://yukensha.com/a/2026-12-16-shiga-kokudo-riyo-keikaku-toushin.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod><image:image><image:loc>https://yukensha.com/a/img/2026-12-16-shiga-kokudo-riyo-keikaku-toushin-youten.webp</image:loc></image:image></url>
+  <url><loc>https://yukensha.com/a/2026-12-16-nagano-chijikai-kyufutsuki-zeigaku-kojo.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod><image:image><image:loc>https://yukensha.com/a/img/2026-12-16-nagano-chijikai-kyufutsuki-zeigaku-kojo-youten.webp</image:loc></image:image></url>
+  <url><loc>https://yukensha.com/a/2026-12-16-mofa-nichii-shuno.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod><image:image><image:loc>https://yukensha.com/a/img/2026-12-16-mofa-nichii-shuno-youten.webp</image:loc></image:image></url>
   <url><loc>https://yukensha.com/a/2026-12-14-mod-tokubetsu-boei-kansatsu.html</loc><lastmod>2026-12-15T22:29:28+09:00</lastmod></url>
   <url><loc>https://yukensha.com/a/2026-12-14-kantei-g20-miami-day1.html</loc><lastmod>2026-12-15T22:29:28+09:00</lastmod></url>
   <url><loc>https://yukensha.com/a/2026-12-14-hatsugen-china-jishin-shokan.html</loc><lastmod>2026-12-15T22:29:28+09:00</lastmod></url>
@@ -110,7 +110,7 @@
   <url><loc>https://yukensha.com/a/2026-12-08-maff-hinshu-ho-keikaku-nintei.html</loc><lastmod>2026-12-08T22:58:39+09:00</lastmod></url>
   <url><loc>https://yukensha.com/a/2026-12-08-hatsugen-rachi-keihatsu-shukan.html</loc><lastmod>2026-12-08T22:58:39+09:00</lastmod></url>
   <url><loc>https://yukensha.com/a/2026-12-08-cao-gdp-2025nendo-nenji.html</loc><lastmod>2026-12-08T22:58:39+09:00</lastmod></url>
-  <url><loc>https://yukensha.com/a/2026-12-16-kumamoto-hosei-tsuika-fukko-kikin.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod></url>
+  <url><loc>https://yukensha.com/a/2026-12-16-kumamoto-hosei-tsuika-fukko-kikin.html</loc><lastmod>2026-12-17T08:20:32+09:00</lastmod><image:image><image:loc>https://yukensha.com/a/img/2026-12-16-kumamoto-hosei-tsuika-fukko-kikin-youten.webp</image:loc></image:image></url>
   <url><loc>https://yukensha.com/a/2026-12-07-mhlw-rinsho-system-fusei-access.html</loc><lastmod>2026-12-08T22:58:39+09:00</lastmod></url>
   <url><loc>https://yukensha.com/a/2026-12-07-kantei-ai-digital-chukan-seiri.html</loc><lastmod>2026-12-08T22:58:39+09:00</lastmod></url>
   <url><loc>https://yukensha.com/a/2026-12-07-toyama-ooame-saigai-kanrenshi.html</loc><lastmod>2026-12-08T00:36:16+09:00</lastmod></url>

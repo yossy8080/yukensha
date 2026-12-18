@@ -166,6 +166,33 @@ Google が記事を1件ずつ検索に出せるように、記事ごとに本文
 - **使ってよい写真**：首相官邸・各府省のサイトの写真で、PDL1.0 または政府標準利用規約（2.0版）で使えるものだけ。クレジットは「写真：〇〇ホームページ」と書く
 - **使わない写真**：通信社・報道機関・第三者のクレジットが付いた写真（例：「写真：共同通信」）、ロゴ・紋章・シンボルマーク。JAXA の写真は事前の許可が必要なので使わない
 
+## 要点画像
+記事ごとに1枚、「この記事の要点」をまとめた画像（1600×900・WebP）を作る。Google の画像検索に出すため（記事のページ・og:image・画像サイトマップに入る）。今は `data/youten.json` に書いた記事だけ（無い記事は今までどおり）。
+- 書く場所：`data/youten.json`（`{"記事id": {...}}`。記事 id は news.json か local_news.json にあるもの）
+  ```
+  "2026-12-16-mof-katayama-kaiken-boei-zaigen": {"head": "見出し（25字まで。長いと2行）", "src": "財務省",
+    "blocks": [ {"type": "wariai", ...}, {"type": "jikei", ...} ]}
+  ```
+  **図解（blocks）**：文字を並べるのではなく、図で流れ・割合を見せる。ブロックは1〜3個で、上から順に縦に並ぶ。見本は `yukensha-docs/youten-zu/`
+  | type | 形 | 見た目 |
+  |---|---|---|
+  | `wariai` | `{title?, parts:[{label, sub?, value, color?}] (2〜5), note?}` | 割合の帯。value は幅の比（0より大きい数）。color は `"accent"`（オレンジ）か `"gray"`。title があると左に見出し・右に細い帯。label が空ならその区切りは文字なし。帯に文字が入らない区切りは、文字が帯の下に出る |
+  | `jikei` | `{steps:[{d, t, now?}] (3〜5)}` | 横の時系列。`now: true` はオレンジ |
+  | `nagare` | `{nodes:[{who, big, what, accent?}] (2〜3)}` | 箱を ➜ でつなぐ（お金・手続きの流れ）。accent はオレンジ枠 |
+  | `taiwa` | `{mid, left:{name, items[1〜4]}, right:{name, items[1〜4]}, both:{head, text}}` | だれが何を（左右の箱・まん中に日時・下に「ふたりで確認したこと」） |
+  | `bars` | `{title?, items:[{label, value, text}] (2〜6)}` | 横棒グラフ。value に比例（最大が一番長い）。text は棒の右、入らなければ棒の中 |
+  | `kazu` | `{title?, cards:[{label, big, sub?, accent?}] (2〜4)}` | 数字カードを横に並べる。label が空なら出さない。big が長いと組ごとにそろえて少し縮め、それでも入らなければ折り返す |
+  | `note` | `{text}` | 小さめの補足（グレー） |
+
+  文字の中の `\n` は改行。文字はすべてエスケープして入る。知らない type・個数の違い・必須の項目が無いと「失敗 <id>: …」で止まる。
+  **古い形**（`{"head", "lines": [3行], "rows": [["項目", "中身"] x3], "bottom", "src"}`）もそのまま作れる（`tools/youten_template.html`）。
+  見出しに全角の空白を入れると、2行になるときはそこで折れる。府省・県の名前と日付は記事から入る
+- 作る：`python tools/build_youten.py`（無い・変わった分だけ。`--force` で全部、`--id 記事id` で1件）→ `python tools/build_pages.py`。確認ページで公開すると両方とも自動で動く（画像が作れなくても公開は止まらない）
+- できるもの：`a/img/<記事id>-youten.webp`（できあがりの HTML の hash は `a/img/youten-hash.json`）。見た目は図解が `tools/youten_zukai.html`、古い形が `tools/youten_template.html`（紺の背景・BIZ UDPゴシック。Edge の headless で撮る）。見出しは 64px 以上・図の中の文字は 38px 以上（スマホでは約0.24倍で見られる）
+- 入りきらないときは余白 → 見出し → 図の文字の順に段階的に小さくする（図解は最大4段。下限は見出し56px・文字34px。「文字を〇段小さくしました」と出る）。それでも入らない（下・横にはみ出す・文字どうしが重なる）と「失敗 <id>: はみ出しました（OVERFLOW）」と出る（ほかの記事は作り続ける。その記事の画像は前のまま残るので、文字を短くして作り直す）
+- テスト：`python -m unittest tools/test_build_youten.py`
+- 記事のページ（`a/`）では見出しのすぐ下（押すと画像だけを開く）、`index.html#a=…`・`local.html#a=…` の記事ビューでも同じ場所に出る（`data/youten.json` にある記事だけ）
+
 ## ルール
 - 一次情報（政府の発表）だけを使う。新聞記事の本文は使わない
 - 全記事に出典リンク。「〜をもとに有権者が要約して作成」と書く（政府の利用規約 PDL1.0 のルール）
