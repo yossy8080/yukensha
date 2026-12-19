@@ -9,8 +9,10 @@
      すでに公開中の記事と同じ id の下書きは「書き直し」として、その記事を置きかえる
      地方の下書き（"scope": "local" と "pref": 都道府県id）は data/local_news.json に入れる（news.json には入れない）
   2. 「公開しない」を選んだものは drafts/rejected.json に移す
+     要点画像の図データ（drafts/youten_drafts.json）は、公開したものを data/youten.json に移し、公開しないものは消す
   3. 記事ごとのページ（a/）・府省別（m/）・都道府県別（p/）・用語（g/）・特集（t/）・feed.xml・sitemap.xml を作り直す
      （tools/build_pages.py。公開済みの記事の修正・非公開に戻すときも）
+     その前に要点画像（tools/build_youten.py。data/youten.json の無い・変わった分だけ。失敗しても公開は止めない）
   4. git にコミットする（記事が使っている写真 assets/photos/ と作り直したページも一緒に。GitHubとつながっていれば push もする）
   5. push できたら、変わったページを IndexNow で検索エンジンに知らせる（tools/indexnow.py。失敗しても公開は止めない）
 自分のPCの中だけで動き、外からはアクセスできません（127.0.0.1 のみ）。
@@ -19,6 +21,7 @@
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -37,6 +40,10 @@ PORT = int(os.environ.get("YUKENSHA_PORT", "5600"))
 JST = dt.timezone(dt.timedelta(hours=9))
 EDITABLE = ("title", "summary", "points", "featured", "tags", "explain", "refs", "photos")
 PHOTO_DIR = "assets/photos/"
+# 下書きの要点画像の試し作り（tools/build_youten.py --drafts）。drafts/ の中で管理ページに出すのはこれだけ
+YOUTEN_NAME = r"[A-Za-z0-9_][A-Za-z0-9_.-]*-youten\.webp"
+YOUTEN_PREVIEW = re.compile(r"/drafts/youten_preview/" + YOUTEN_NAME)
+HIDDEN = ("drafts", "tools", ".git")  # サイトとしては見せないフォルダ
 
 
 def clean_photos(v, need_file=True) -> list:
@@ -218,6 +225,7 @@ def publish(body: dict) -> dict:
     write(DRAFTS, remaining)
     if rejected:
         write(REJECTED, read(REJECTED, []) + rejected)
+    move_youten([p["id"] for p in published], [d["id"] for d in rejected])
 
     parts = []
     if new:
@@ -233,6 +241,39 @@ def publish(body: dict) -> dict:
             "rejected": len(rejected), "remaining": len(remaining), "git": msg}
 
 
+def write_lf(p: Path, data):
+    with open(p, "w", encoding="utf-8", newline="") as f:
+        f.write(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+
+
+def move_youten(approved, rejected):
+    """要点画像の図データ（drafts/youten_drafts.json）：公開した下書きの分は data/youten.json に移し（同じ id は上書き）、
+    公開しなかった分は消す。ファイルが無い・壊れているときは何もしない（公開は止めない）。"""
+    src, dst = ROOT / "drafts" / "youten_drafts.json", ROOT / "data" / "youten.json"
+    try:
+        yd = read(src, {})
+        data = read(dst, {})
+    except (OSError, ValueError) as e:
+        print("要点画像の図データを移せませんでした:", e, flush=True)
+        return
+    if not isinstance(yd, dict) or not isinstance(data, dict):
+        return
+    move = [i for i in approved if i in yd]
+    drop = move + [i for i in rejected if i in yd]
+    if not drop:
+        return
+    try:
+        if move:
+            for i in move:
+                data[i] = yd[i]
+            write_lf(dst, data)  # 先に data/youten.json（途中で止まっても図データが消えないように）
+        for i in drop:
+            yd.pop(i, None)
+        write_lf(src, yd)
+    except OSError as e:
+        print("要点画像の図データを移せませんでした:", e, flush=True)
+
+
 def load_tool(name):
     import importlib.util
     spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().parent / f"{name}.py")
@@ -243,14 +284,32 @@ def load_tool(name):
 
 def rebuild_pages():
     """記事ごとのページ（a/）・府省別（m/）・都道府県別（p/）・用語（g/）・feed.xml・sitemap.xml を作り直す（tools/build_pages.py）。
-    失敗しても公開は止めない：保存はそのままにして、理由を返す。(note, build の結果) を返す（成功したら note は ""、失敗したら結果は None）。"""
+    失敗しても公開は止めない：保存はそのままにして、理由を返す。(note, build の結果) を返す（成功したら note は ""、失敗したら結果は None）。
+    先に要点画像（tools/build_youten.py。data/youten.json の無い・変わった分だけ）を作る。ブラウザが無い・失敗しても続ける。"""
+    ynote = rebuild_youten()
     try:
         r = load_tool("build_pages").build(ROOT)
     except Exception as e:
-        return f"記事ページ（a/）の作り直しに失敗しました（記事の保存は完了しています。python tools/build_pages.py で作り直せます）: {e}", None
+        return " ".join(x for x in (ynote, f"記事ページ（a/）の作り直しに失敗しました（記事の保存は完了しています。python tools/build_pages.py で作り直せます）: {e}") if x), None
     if r.get("skipped"):
-        return "記事ページを作れなかった記事（id がファイル名に使えない）: " + ", ".join(r["skipped"]), r
-    return "", r
+        return " ".join(x for x in (ynote, "記事ページを作れなかった記事（id がファイル名に使えない）: " + ", ".join(r["skipped"])) if x), r
+    return ynote, r
+
+
+def rebuild_youten() -> str:
+    """要点画像（a/img/<id>-youten.webp）を作る。うまくいけば ""、失敗は一言で返す（公開は止めない）。"""
+    if not (ROOT / "data" / "youten.json").exists():
+        return ""
+    try:
+        r = load_tool("build_youten").build(ROOT, log=lambda s: print(s, flush=True))
+    except Exception as e:
+        print("要点画像：失敗", e, flush=True)
+        return f"要点画像を作れませんでした（python tools/build_youten.py で作り直せます）: {e}"
+    if r["errors"]:
+        for aid, why in r["errors"]:
+            print(f"要点画像：失敗 {aid}: {why}", flush=True)
+        return "要点画像を作れなかった記事: " + ", ".join(aid for aid, _ in r["errors"])
+    return ""
 
 
 # build_pages.py が作る・書きかえるもの（公開・修正のときに一緒にコミットする）
@@ -312,6 +371,8 @@ def git_commit(message: str, pages: bool, ids=(), result=None) -> str:
     git("add", "data/news.json")
     if LOCAL_NEWS.exists():
         git("add", "data/local_news.json")
+    if pages and (ROOT / "data" / "youten.json").exists():
+        git("add", "data/youten.json")  # 要点画像の文字（画像は a/img/ に入る）
     photos = photo_files(read(NEWS, []) + read(LOCAL_NEWS, []))
     if photos:
         git("add", "--", *photos)
@@ -410,6 +471,22 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(ROOT), **kw)
 
+    def translate_path(self, path):
+        # 正規化したあとのパスでも確かめる（//drafts/・/./drafts/・%64rafts・大文字の Drafts などの回り道を止める）。
+        # drafts/ の中で出すのは youten_preview/<id>-youten.webp だけ。止めるものは無いファイルにして 404
+        p = super().translate_path(path)
+        base = Path(self.directory).resolve()
+        blocked = str(base / "__not_found__")
+        try:
+            rel = Path(p).resolve().relative_to(base)
+        except ValueError:
+            return blocked
+        parts = [x.lower() for x in rel.parts]
+        if parts and parts[0] in HIDDEN and not (
+                len(parts) == 3 and parts[:2] == ["drafts", "youten_preview"] and re.fullmatch(YOUTEN_NAME, rel.parts[2])):
+            return blocked
+        return p
+
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
@@ -468,6 +545,8 @@ class Handler(SimpleHTTPRequestHandler):
             self._json(read(LOCAL_NEWS, []))
         elif self.path == "/api/config":
             self._json(read(ROOT / "data" / "config.json", {}))
+        elif YOUTEN_PREVIEW.fullmatch(self.path.split("?")[0]) and ".." not in self.path:
+            super().do_GET()  # 下書きの要点画像の試し作り（drafts/ の中で出すのはこれだけ）
         elif self.path.startswith("/drafts/") or self.path.startswith("/tools/") or self.path.startswith("/.git"):
             self.send_error(404)  # 下書きや道具はサイトとしては見せない
         else:

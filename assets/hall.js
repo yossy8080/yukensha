@@ -316,6 +316,7 @@ export function initHall({ sources, news, srcMap, order = [], onToggle = () => {
     a.innerHTML = `<span>${s ? `${Y.esc(s.name)}<span class="hall-nw">の記事一覧</span>` : "記事一覧"}</span>`;
     $(".hall-copy").textContent = "リンクをコピー";
     reader.scrollTop = 0;
+    Y.addYouten(readerBody, it);
     if (window.YG) window.YG.apply(readerBody).catch(() => {});
   }
 

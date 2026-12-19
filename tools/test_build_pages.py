@@ -404,13 +404,18 @@ class TestBuiltSite(unittest.TestCase):
                 self.assertNotIn(src.lstrip("/"), t, f.name)
 
     def test_photo_tags(self):
-        """og:image は確認済みの1枚目（無ければサイトの画像）。2枚目からは loading="lazy"。"""
+        """og:image は要点画像、無ければ確認済みの1枚目（無ければサイトの画像）。2枚目からは loading="lazy"。"""
+        self.youten = bp.youten_ids(ROOT)
         for it in self.items:
             t = (ROOT / "a" / f"{it['id']}.html").read_text(encoding="utf-8")
             ok = [p for p in it.get("photos") or [] if bp.photo_ok(p)]
             og = re.search(r'<meta property="og:image" content="([^"]+)">', t).group(1)
-            self.assertEqual(og, "https://yukensha.com/" + ok[0]["src"] if ok else bp.OG_DEFAULT, it["id"])
-            imgs = re.findall(r"<img [^>]*>", t)
+            if it["id"] in self.youten:  # 要点画像があれば og:image はそれ
+                want = "https://yukensha.com" + bp.youten_src(it["id"])
+            else:
+                want = "https://yukensha.com/" + ok[0]["src"] if ok else bp.OG_DEFAULT
+            self.assertEqual(og, want, it["id"])
+            imgs = [x for x in re.findall(r"<img [^>]*>", t) if "-youten.webp" not in x]  # 要点画像は別に数える
             self.assertEqual(len(imgs), len(ok), it["id"])
             for i, tag in enumerate(imgs):
                 self.assertEqual('loading="lazy"' in tag, i > 0, it["id"])

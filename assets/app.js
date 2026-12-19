@@ -138,7 +138,23 @@ const Y = (() => {
     </article>`;
   }
 
-  return { esc, load, fmtDate, byDateDesc, article, row, empty, markNav, quotes, visible, opinion, photoOk };
+  // 要点画像（data/youten.json にある記事だけ。画像は tools/build_youten.py が作る a/img/<id>-youten.webp）。
+  // youten.json は1回だけ読む（無い・読めないときは何も出さない）。記事のページ（a/）と同じ figure を見出しのすぐ下に入れる
+  let youtenData = null;
+  const loadYouten = () => youtenData || (youtenData = load("data/youten.json").catch(() => ({})));
+  async function addYouten(root, it) {
+    const map = await loadYouten();
+    if (!map || !Object.prototype.hasOwnProperty.call(map, it.id)) return;
+    const art = root.querySelector("article.item");
+    const h = art && art.id === it.id && !art.querySelector(".youten") && art.querySelector(".headline");
+    if (!h) return; // 読み込みのあいだにほかの記事に移った
+    const src = `/a/img/${encodeURIComponent(it.id)}-youten.webp`;
+    h.insertAdjacentHTML("afterend", `<figure class="youten"><a href="${esc(src)}"><img src="${esc(src)}" width="1600" height="900" alt="${esc(it.summary)}" loading="eager" decoding="async"></a><figcaption>この記事の要点（タップで拡大）</figcaption></figure>`);
+    const fig = h.nextElementSibling;
+    fig.querySelector("img").addEventListener("error", () => fig.remove()); // 画像がまだ無いとき
+  }
+
+  return { esc, load, fmtDate, byDateDesc, article, row, empty, markNav, quotes, visible, opinion, photoOk, loadYouten, addYouten };
 })();
 
 document.addEventListener("DOMContentLoaded", Y.markNav);

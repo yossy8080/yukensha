@@ -141,6 +141,11 @@ main { padding: 40px 0 72px; }
 }
 .photo figcaption { margin-top: 6px; font-size: 13px; line-height: 1.6; color: var(--muted); }
 .photo figcaption a { color: var(--text); }
+/* 要点画像（この記事の要点。1600x900 の画像を本文の幅いっぱいに。押すと画像だけを開く） */
+.youten { margin: 4px 0 16px; }
+.youten a { display: block; border-radius: 12px; overflow: hidden; border: 1px solid rgba(143, 208, 255, .35); }
+.youten img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #0d1d34; }
+.youten figcaption { margin-top: 6px; font-size: 13px; line-height: 1.6; color: var(--muted); }
 .source { margin: 0; font-size: 13px; color: var(--muted); }
 .source a { color: var(--text); }
 .source-refs { margin-top: 4px; }
@@ -235,6 +240,6 @@ footer .footer-links a { color: var(--text); }
   body::before, .site-header { display: none; }
   .explain { background: none; border-color: #ccc; }
   .explain dt { color: #000; }
-  .photo { break-inside: avoid; }
+  .photo, .youten { break-inside: avoid; }
   .photo img { max-height: 10cm; background: none; }
 }
