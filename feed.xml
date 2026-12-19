@@ -5,8 +5,53 @@
   <link rel="alternate" type="text/html" href="https://yukensha.com/"/>
   <link rel="self" type="application/atom+xml" href="https://yukensha.com/feed.xml"/>
   <id>https://yukensha.com/</id>
-  <updated>2026-12-19T15:06:15+09:00</updated>
+  <updated>2026-12-20T01:28:09+09:00</updated>
   <author><name>有権者</name><uri>https://yukensha.com/</uri></author>
+  <entry>
+    <title>長野県、松本市ではしか患者　公共交通機関などを利用、症状が出たら事前連絡のうえ受診を</title>
+    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-19-nagano-mashin-chuui.html"/>
+    <id>https://yukensha.com/a/2026-12-19-nagano-mashin-chuui.html</id>
+    <published>2026-12-20T01:28:09+09:00</published>
+    <updated>2026-12-20T01:28:09+09:00</updated>
+    <category term="長野県"/>
+    <summary>長野県は12月19日、松本市で12月18日に届け出のあった麻しん（はしか）の患者が、人にうつす可能性のある期間に公共交通機関や市内の施設を使っていたとして、注意を呼びかけました。</summary>
+  </entry>
+  <entry>
+    <title>北海道東方沖の地震で震度5強　別海町の土砂災害警報の基準を8割に</title>
+    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-19-mlit-hokkaido-touhouoki-jishin-dosha-zantei.html"/>
+    <id>https://yukensha.com/a/2026-12-19-mlit-hokkaido-touhouoki-jishin-dosha-zantei.html</id>
+    <published>2026-12-20T01:28:09+09:00</published>
+    <updated>2026-12-20T01:28:09+09:00</updated>
+    <category term="国土交通省"/>
+    <summary>12月18日21時55分ごろの北海道東方沖の地震で、北海道で最大震度5強を観測しました。国土交通省と気象庁は、地盤がもろくなっている可能性があるとして、北海道別海町で土砂災害に関する警報などを出す基準を当分の間、通常の8割に引き下げて運用します。</summary>
+  </entry>
+  <entry>
+    <title>岐阜県の消防団ポータルサイトに不正アクセス　協力店のメールアドレス480件が漏れたおそれ</title>
+    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-19-gifu-shoubodan-portal-fusei-access.html"/>
+    <id>https://yukensha.com/a/2026-12-19-gifu-shoubodan-portal-fusei-access.html</id>
+    <published>2026-12-20T01:28:09+09:00</published>
+    <updated>2026-12-20T01:28:09+09:00</updated>
+    <category term="岐阜県"/>
+    <summary>岐阜県は12月19日、県が令和7年12月に開いた「ぎふの消防団ポータルサイト」が外部から不正アクセスを受け、登録している協力事業所のメールアドレス480件が漏れたおそれがあると発表しました。サイトは止めています。</summary>
+  </entry>
+  <entry>
+    <title>後発地震注意情報の発表を受け、福島県が県内10市町村に備えを呼びかけ</title>
+    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-19-fukushima-kouhatsu-jishin-chuui.html"/>
+    <id>https://yukensha.com/a/2026-12-19-fukushima-kouhatsu-jishin-chuui.html</id>
+    <published>2026-12-20T01:28:09+09:00</published>
+    <updated>2026-12-20T01:28:09+09:00</updated>
+    <category term="福島県"/>
+    <summary>12月19日0時15分に気象庁が「北海道・三陸沖後発地震注意情報」を出したことを受け、福島県は、防災対応をとるべき地域にあたる県内の10市町村の住民に、「特別な備え」と日ごろの地震への備えの見直しをしたうえで、ふだんの生活や仕事を続けるよう知らせています。</summary>
+  </entry>
+  <entry>
+    <title>北海道東方沖でM7.4の地震　「北海道・三陸沖後発地震注意情報」を発表</title>
+    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-19-bousai-hokkaido-sanriku-kouhatsu-chuui.html"/>
+    <id>https://yukensha.com/a/2026-12-19-bousai-hokkaido-sanriku-kouhatsu-chuui.html</id>
+    <published>2026-12-20T01:28:09+09:00</published>
+    <updated>2026-12-20T01:28:09+09:00</updated>
+    <category term="防災庁"/>
+    <summary>12月18日21時54分ごろ、北海道東方沖でマグニチュード7.4（暫定値）の地震があり、北海道別海町で震度5強を観測しました。気象庁は19日0時15分に「北海道・三陸沖後発地震注意情報」を発表し、防災庁は対象地域の住民に、12月25日22時まで「特別な備え」をしたうえで社会経済活動を続けるよう呼びかけています。</summary>
+  </entry>
   <entry>
     <title>特別交付税の12月分4,037億円を決定　前年より962億円多く</title>
     <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-18-soumu-tokubetsu-kofuzei-12gatsu.html"/>
@@ -411,51 +456,6 @@
     <updated>2026-12-15T22:29:28+09:00</updated>
     <category term="防衛省"/>
     <summary>陸上自衛隊の隊員が公務外の活動に参加したあとに亡くなったことを受け、防衛大臣は12月14日、隊員が意思に反して部外の活動への参加を強いられていないかを調べる特別防衛監察を、全自衛隊を対象に行うよう指示しました。</summary>
-  </entry>
-  <entry>
-    <title>高市総理、G20マイアミ・サミット1日目に出席</title>
-    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-14-kantei-g20-miami-day1.html"/>
-    <id>https://yukensha.com/a/2026-12-14-kantei-g20-miami-day1.html</id>
-    <published>2026-12-15T22:29:28+09:00</published>
-    <updated>2026-12-15T22:29:28+09:00</updated>
-    <category term="首相官邸"/>
-    <summary>高市総理は12月14日（現地時間）、米国マイアミでG20サミットのセッション1「成長と規制緩和」に出席し、過剰生産や重要鉱物の輸出規制、途上国の債務について日本の考えを述べました。同じ日に英国・メキシコの首脳と意見交換し、EU・イタリアの首脳と会談しました。</summary>
-  </entry>
-  <entry>
-    <title>中国・甘粛省などの地震で高市総理が習主席らに書簡</title>
-    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-14-hatsugen-china-jishin-shokan.html"/>
-    <id>https://yukensha.com/a/2026-12-14-hatsugen-china-jishin-shokan.html</id>
-    <published>2026-12-15T22:29:28+09:00</published>
-    <updated>2026-12-15T22:29:28+09:00</updated>
-    <category term="総理・官房長官の発言"/>
-    <summary>12月14日に中国の甘粛省と寧夏回族自治区で起きた地震を受け、高市総理は同じ日に習近平国家主席と李強国務院総理へ、茂木外務大臣は王毅外交部長へ、それぞれお見舞いの書簡を送りました。</summary>
-  </entry>
-  <entry>
-    <title>岡山県、卵子凍結の費用助成を12月17日から　約10年の追跡調査に協力する人が対象</title>
-    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-14-okayama-ranshi-touketsu-josei.html"/>
-    <id>https://yukensha.com/a/2026-12-14-okayama-ranshi-touketsu-josei.html</id>
-    <published>2026-12-14T22:43:11+09:00</published>
-    <updated>2026-12-14T22:43:11+09:00</updated>
-    <category term="岡山県"/>
-    <summary>岡山県は、卵子凍結や、凍結した卵子を使う生殖補助医療の費用を助成するモデル事業を12月17日に始めると発表しました。国と連携してデータを集めて課題を検証するためで、およそ10年間、毎年の調査結果を報告する人が対象です。</summary>
-  </entry>
-  <entry>
-    <title>茂木外相、13年ぶり来日のイエメン外相と会談　紅海の航行安全で連携確認</title>
-    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-14-mofa-yemen-gaisho-kaidan.html"/>
-    <id>https://yukensha.com/a/2026-12-14-mofa-yemen-gaisho-kaidan.html</id>
-    <published>2026-12-14T22:43:11+09:00</published>
-    <updated>2026-12-14T22:43:11+09:00</updated>
-    <category term="外務省"/>
-    <summary>茂木外務大臣は12月14日、イエメンのズーバ外務・移民大臣と約50分会談し、紅海の入り口にあたるバブ・エル・マンデブ海峡を含むイエメン情勢の安定に向けて、緊密に連携していくことを確認しました。</summary>
-  </entry>
-  <entry>
-    <title>OECDが日本のODAを審査した報告書を公表　前回は2020年</title>
-    <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-14-mofa-oecd-dac-peer-review.html"/>
-    <id>https://yukensha.com/a/2026-12-14-mofa-oecd-dac-peer-review.html</id>
-    <published>2026-12-14T22:43:11+09:00</published>
-    <updated>2026-12-14T22:43:11+09:00</updated>
-    <category term="外務省"/>
-    <summary>OECD（経済協力開発機構）の開発援助委員会（DAC）は12月14日、日本の開発協力（ODA）について加盟国どうしで審査した「相互レビュー」の報告書を公表しました。</summary>
   </entry>
   <entry>
     <title>安保関連三文書の改定（12月18日決定）：何が決まった？防衛費はいくら？</title>
