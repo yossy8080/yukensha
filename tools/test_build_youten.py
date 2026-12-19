@@ -1,4 +1,5 @@
-"""tools/build_youten.py のテスト：check_entry（blocks の検査）・エスケープ・古い形の後方互換・はみ出しの検出。
+"""tools/build_youten.py のテスト：check_entry（blocks の検査）・エスケープ・古い形の後方互換・はみ出しの検出・
+--drafts（下書きの試し作り）。
 
 使い方: python -m unittest tools/test_build_youten.py
 （はみ出しの検出のテストは Edge・Chrome が無ければ飛ばす）
@@ -247,6 +248,76 @@ class TestRender(unittest.TestCase):
         e = with_block({"type": "wariai", "title": "とても長い見出し" * 6, "parts": [{"label": "a", "value": 1}, {"label": "b", "value": 1}]})
         with self.assertRaises(by.YoutenError):
             self.render(e)
+
+
+class TestDrafts(unittest.TestCase):
+    """--drafts：下書きの府省・県と日付で drafts/youten_preview/ に作る。a/img には書かない（撮るところは差し替え）。"""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="yk_test_youten_drafts_"))
+        for d in ("data", "drafts"):
+            (self.root / d).mkdir()
+        self.put("data/sources.json", [{"id": "mof", "name": "財務省"}])
+        self.put("data/prefectures.json", [{"id": "tokyo", "name": "東京都"}])
+        self.put("data/news.json", [])
+        self.put("drafts/drafts.json", [{"id": "d-mof", "date": "2026-12-19", "ministry": "mof"},
+                                        {"id": "d-local", "date": "2026-11-03", "scope": "local", "pref": "tokyo"},
+                                        {"id": "d-bad", "date": "2026-12-19", "ministry": "mof"}])
+        self.put("drafts/youten_drafts.json", {"d-mof": ZU, "d-local": with_block(ALL_TYPES[2]),
+                                               "d-bad": with_block({"type": "pie"}), "nai": ZU})
+        self.pages = {}
+        self._render, self._find = by.render, by.find_browser
+
+        def fake_render(browser, page_html, out, tmp):
+            self.pages[out] = page_html
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(b"webp")
+            if "@@OVER@@" in page_html:
+                raise by.YoutenError("はみ出しました（OVERFLOW）")
+            return 0
+        by.render, by.find_browser = fake_render, lambda: "browser"
+
+    def tearDown(self):
+        by.render, by.find_browser = self._render, self._find
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def put(self, rel, data):
+        (self.root / rel).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+    def test_build_drafts(self):
+        r = by.build_drafts(self.root, log=lambda s: None)
+        prev = self.root / "drafts" / "youten_preview"
+        self.assertEqual(sorted(a for a, _ in r["made"]), ["d-local", "d-mof"])
+        errs = dict(r["errors"])
+        self.assertEqual(errs["nai"], "下書きにありません")
+        self.assertIn("知らない type", errs["d-bad"])
+        self.assertIn("財務省", self.pages[prev / "d-mof-youten.webp"])
+        self.assertIn("2026年12月19日", self.pages[prev / "d-mof-youten.webp"])
+        self.assertIn("東京都", self.pages[prev / "d-local-youten.webp"])
+        self.assertIn("2026年11月3日", self.pages[prev / "d-local-youten.webp"])
+        self.assertTrue((prev / "d-mof-youten.webp").exists())
+        self.assertFalse((self.root / "a").exists())  # 公開済みの a/img には書かない
+
+    def test_overflow_and_exit_code(self):
+        self.put("drafts/youten_drafts.json", {"d-mof": {**ZU, "head": "@@OVER@@"}})
+        r = by.build_drafts(self.root, log=lambda s: None)
+        self.assertEqual(r["errors"], [("d-mof", "はみ出しました（OVERFLOW）")])
+        root = by.ROOT
+        by.ROOT = self.root
+        try:
+            self.assertEqual(by.main(["--drafts"]), 1)
+            self.put("drafts/youten_drafts.json", {"d-mof": ZU})
+            self.assertEqual(by.main(["--drafts"]), 0)
+        finally:
+            by.ROOT = root
+        self.assertFalse((self.root / "a").exists())
+
+    def test_bad_id(self):
+        self.put("drafts/drafts.json", [{"id": "../x", "date": "2026-12-19", "ministry": "mof"}])
+        self.put("drafts/youten_drafts.json", {"../x": ZU})
+        r = by.build_drafts(self.root, log=lambda s: None)
+        self.assertIn("ファイル名", dict(r["errors"])["../x"])
+        self.assertEqual(self.pages, {})
 
 
 class TestRealData(unittest.TestCase):

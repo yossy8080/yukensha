@@ -66,6 +66,10 @@
   .ph[data-ok="1"] .ph-state { color: #7fd69a; }
   .ph[data-ok="0"] .ph-state { color: #f0b84a; }
   .lc-badge { display: inline-block; margin: 0 6px 8px 0; padding: 0 8px; font-size: 12px; font-weight: 700; color: #04131a; background: #5eead4; }
+  /* 要点画像の試し作り（drafts/youten_preview/） */
+  .yt-review { margin: 0 0 22px; border-top: 1px dashed var(--rule); padding-top: 12px; }
+  .yt-review h4 { margin: 0 0 8px; font-size: 14px; color: var(--muted); font-weight: 700; }
+  .yt-review img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 6px; background: var(--paper-2); }
   .ph-del { font: inherit; font-size: 13px; background: none; color: var(--text); border: 1px solid var(--rule); padding: 4px 12px; min-height: 36px; cursor: pointer; margin-top: 4px; }
 </style>
 </head>
@@ -182,6 +186,13 @@ function photosHtml(d) {
   }).join("")}</div>`;
 }
 
+// 要点画像の試し作り（python tools/build_youten.py --drafts）。ファイルが無ければ欄ごと消す
+function youtenHtml(d) {
+  const src = `drafts/youten_preview/${encodeURIComponent(d.id)}-youten.webp`;
+  return `<div class="yt-review"><h4>この記事の要点（公開すると記事に付きます）</h4>
+    <a href="${Y.esc(src)}" target="_blank" rel="noopener"><img src="${Y.esc(src)}" alt="この記事の要点" loading="lazy" onerror="this.closest('.yt-review').remove()"></a></div>`;
+}
+
 function draftCard(d0) {
   const d = { ...d0, ...(edits[d0.id] || {}) }, s = state[d.id] || "later", pub = rewriteOf(d.id);
   const noPhoto = !(d.photos || []).some(Y.photoOk);
@@ -196,7 +207,7 @@ function draftCard(d0) {
         ${isLocal(d) ? "" : `<label><input type="checkbox" class="feat" ${d.featured ? "checked" : ""}> 国全体のページにも載せる</label>`}
         <p><button class="edit-btn" type="button">文章を直す</button></p>
       </div>
-      <div>${pub ? `<p class="rw-badge">書き直し（公開中の記事を置きかえ）</p>` : ""}${Y.article(d, srcFor(d))}${photosHtml(d)}${pub ? rewriteHtml(pub) : ""}${editorHtml(d)}</div>
+      <div>${pub ? `<p class="rw-badge">書き直し（公開中の記事を置きかえ）</p>` : ""}${Y.article(d, srcFor(d))}${youtenHtml(d)}${photosHtml(d)}${pub ? rewriteHtml(pub) : ""}${editorHtml(d)}</div>
     </section>`;
 }
 
