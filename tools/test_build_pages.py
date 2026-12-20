@@ -303,8 +303,12 @@ class TestBuiltSite(unittest.TestCase):
         thin = {bp.page_url(f.relative_to(ROOT).as_posix()) for d in ("m", "p", "g") for f in (ROOT / d).glob("*.html")
                 if '<meta name="robots" content="noindex">' in f.read_text(encoding="utf-8")}
         self.assertGreater(len(thin), 0)
-        self.assertEqual(len(locs), len(bp.FIXED_PAGES) + 1 + len(self.items) + 3 + len(m) + len(p) + len(g) - len(thin) + (1 + nf if nf else 0))
-        self.assertEqual(set(locs) & thin, set())
+        # 字数の足りない記事（noindex,follow）も sitemap に入れない
+        thin_a = {bp.page_url(f"a/{f.name}") for f in (ROOT / "a").glob("*.html")
+                  if '<meta name="robots" content="noindex,follow">' in f.read_text(encoding="utf-8")}
+        self.assertGreater(len(thin_a), 0)
+        self.assertEqual(len(locs), len(bp.FIXED_PAGES) + 1 + len(self.items) - len(thin_a) + 3 + len(m) + len(p) + len(g) - len(thin) + (1 + nf if nf else 0))
+        self.assertEqual(set(locs) & (thin | thin_a), set())
         self.assertEqual(len(set(locs)), len(locs))
         for u in ("https://yukensha.com/a/", "https://yukensha.com/m/", "https://yukensha.com/p/", "https://yukensha.com/g/"):
             self.assertIn(u, locs)
@@ -641,8 +645,88 @@ class TestThinPages(CopyCase):
         r2 = bp.build(self.tmp)
         self.assertEqual(self.state(f"p/{pid}.html"), (False, True))
         self.assertNotIn(f"https://yukensha.com/p/{pid}.html", r2["noindex"])
-        self.assertTrue(all(u.startswith(("https://yukensha.com/g/", "https://yukensha.com/p/", "https://yukensha.com/m/")) for u in r["noindex"]))
+        self.assertTrue(all(u.startswith(("https://yukensha.com/g/", "https://yukensha.com/p/", "https://yukensha.com/m/", "https://yukensha.com/a/"))
+                            for u in r["noindex"]))  # a/ は字数の足りない記事（TestThinArticles）
         self.assertEqual(set(r["urls"]) & set(r["noindex"]), set())  # IndexNow に送る URL にも入れない
+
+
+class TestThinArticles(CopyCase):
+    """本文が ARTICLE_MIN_CHARS（600）字未満の記事ページは noindex,follow・sitemap と IndexNow から外す（feed・一覧のリンクは残す）。
+    ★・特集の related_article_ids・data/index_keep.json の記事は字数が足りなくても出す。"""
+    NOINDEX = '<meta name="robots" content="noindex,follow">'
+
+    def state(self, aid):
+        """(noindex か, sitemap にあるか)"""
+        t = (self.tmp / "a" / f"{aid}.html").read_text(encoding="utf-8")
+        sm = (self.tmp / "sitemap.xml").read_text(encoding="utf-8")
+        return self.NOINDEX in t, f"<loc>https://yukensha.com/a/{aid}.html</loc>" in sm
+
+    def items(self):
+        return (json.loads((self.tmp / "data" / "news.json").read_text(encoding="utf-8"))
+                + json.loads((self.tmp / "data" / "local_news.json").read_text(encoding="utf-8")))
+
+    def test_article_chars(self):
+        self.assertEqual(bp.ARTICLE_MIN_CHARS, 600)
+        it = {"title": "題名は数えない", "summary": "あいう", "points": ["えお", 5], "explain": [{"q": "か", "a": "きく"}, "x"], "quotes": ["けこ"]}
+        self.assertEqual(bp.article_chars(it), 3 + 2 + 1 + 2 + 2)
+        self.assertEqual(bp.article_chars({"points": "文字", "explain": None}), 0)  # 形がおかしくても止まらない
+
+    def test_thin_and_exceptions(self):
+        r = bp.build(self.tmp)
+        items = self.items()
+        short = [it for it in items if bp.article_chars(it) < bp.ARTICLE_MIN_CHARS and it.get("featured") is not True]
+        long = next(it for it in items if bp.article_chars(it) >= bp.ARTICLE_MIN_CHARS)
+        star = next(it for it in items if bp.article_chars(it) < bp.ARTICLE_MIN_CHARS and it.get("featured") is True)
+        self.assertGreater(len(short), 3)
+        self.assertEqual(sorted(r["thin_articles"]), sorted(it["id"] for it in short))
+        for it in short:
+            self.assertEqual(self.state(it["id"]), (True, False), it["id"])
+            self.assertIn(f"https://yukensha.com/a/{it['id']}.html", r["noindex"])
+        self.assertEqual(self.state(long["id"]), (False, True))
+        self.assertEqual(self.state(star["id"]), (False, True))  # ★は短くても出す
+        self.assertEqual(set(r["urls"]) & set(r["noindex"]), set())  # IndexNow にも送らない
+        # 一覧からのリンク・feed は残す。g/p/m の noindex（"noindex"）とは別の印
+        idx = (self.tmp / "a" / "index.html").read_text(encoding="utf-8")
+        self.assertIn(f'href="/a/{short[0]["id"]}.html"', idx)
+        self.assertNotIn('name="robots"', idx)
+        feed = (self.tmp / "feed.xml").read_text(encoding="utf-8")
+        top = sorted(items, key=bp.sort_key, reverse=True)[:bp.FEED_MAX]
+        in_feed = next(it for it in top if it in short)
+        self.assertIn(f"https://yukensha.com/a/{in_feed['id']}.html", feed)
+        # 特集の related_article_ids と data/index_keep.json の記事は出す
+        a, b, c = short[0]["id"], short[1]["id"], short[2]["id"]
+        (self.tmp / "data" / "features.json").write_text(json.dumps([sample_feature([a])], ensure_ascii=False), encoding="utf-8")
+        (self.tmp / "data" / "index_keep.json").write_text(json.dumps([b]), encoding="utf-8")
+        r2 = bp.build(self.tmp)
+        self.assertEqual(self.state(a), (False, True))
+        self.assertEqual(self.state(b), (False, True))
+        self.assertEqual(self.state(c), (True, False))
+        for x in (a, b):
+            self.assertNotIn(f"https://yukensha.com/a/{x}.html", r2["noindex"])
+            self.assertIn(f"https://yukensha.com/a/{x}.html", r2["urls"])  # 戻ったページは IndexNow に送る
+        # index_keep.json の形がおかしくても止まらない（無いのと同じ）
+        (self.tmp / "data" / "index_keep.json").write_text('{"x": 1}', encoding="utf-8")
+        bp.build(self.tmp)
+        self.assertEqual(self.state(b), (True, False))
+
+    def test_local_links(self):
+        """地方の記事・一覧のリンクは静的な p/<県>.html へ。local.html?p= に残るのは 3D のボタンだけ（nofollow）。"""
+        bp.build(self.tmp)
+        local = json.loads((self.tmp / "data" / "local_news.json").read_text(encoding="utf-8"))
+        count = {}
+        for it in local:
+            for p in dict.fromkeys([it["pref"], *(it.get("pref_also") or [])]):
+                count[p] = count.get(p, 0) + 1
+        full = next(it for it in local if count[it["pref"]] >= bp.MIN_ARTICLES_INDEX)
+        t = (self.tmp / "a" / f"{full['id']}.html").read_text(encoding="utf-8")
+        self.assertIn(f'<a class="kicker-ministry" href="/p/{full["pref"]}.html">', t)
+        self.assertIn(f'href="/p/{full["pref"]}.html">', t)  # 「〇〇の記事一覧」
+        self.assertNotIn(f'"item": "https://yukensha.com/local.html', t)  # パンくずの JSON-LD も
+        for f in generated_pages(self.tmp):
+            for tag in re.findall(r'<a [^>]*href="/local\.html\?p=[^"]*"[^>]*>', f.read_text(encoding="utf-8")):
+                self.assertIn('rel="nofollow"', tag, f.name)
+        js = (ROOT / "assets" / "home.js").read_text(encoding="utf-8")
+        self.assertIn("`a/${encodeURIComponent(it.id)}.html`", js)  # トップの新着カード（地方）は記事ページへ
 
 
 class TestFeatures(CopyCase):
