@@ -383,7 +383,10 @@ class TestBuiltSite(unittest.TestCase):
             self.assertEqual(len(calls), expect, msg)
             if expect:
                 self.assertIn("IndexNow：テスト", msg)
-        it = self.news[0]
+        thin_a = lambda x: 'content="noindex,follow"' in (ROOT / "a" / f"{x['id']}.html").read_text(encoding="utf-8")
+        it = next(x for x in self.news if not thin_a(x))
+        short = next(x for x in self.items if thin_a(x))
+        self.assertNotIn(f"https://yukensha.com/a/{short['id']}.html", rs.indexnow_urls(None, [short["id"]]))  # 字数の足りない記事は送らない
         urls = rs.indexnow_urls({"terms": {it["id"]: ["x", "y"]}, "urls": ["https://yukensha.com/m/"],
                                  "noindex": ["https://yukensha.com/g/y.html"]}, [it["id"]])
         for u in (f"https://yukensha.com/a/{it['id']}.html", f"https://yukensha.com/m/{it['ministry']}.html",
@@ -391,7 +394,8 @@ class TestBuiltSite(unittest.TestCase):
                   "https://yukensha.com/feed.xml", "https://yukensha.com/m/"):
             self.assertIn(u, urls)
         self.assertNotIn("https://yukensha.com/g/y.html", urls)  # noindex のページは送らない
-        lit = next(x for x in self.local if '<meta name="robots" content="noindex">' in (ROOT / "p" / f"{x['pref']}.html").read_text(encoding="utf-8"))
+        lit = next(x for x in self.local if '<meta name="robots" content="noindex">' in (ROOT / "p" / f"{x['pref']}.html").read_text(encoding="utf-8")
+                   and not thin_a(x))
         urls = rs.indexnow_urls(None, [lit["id"]])  # 作り直しに失敗して result が無いときも
         self.assertIn(f"https://yukensha.com/a/{lit['id']}.html", urls)
         self.assertNotIn(f"https://yukensha.com/p/{lit['pref']}.html", urls)

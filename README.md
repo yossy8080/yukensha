@@ -36,6 +36,7 @@ Google が記事を1件ずつ検索に出せるように、記事ごとに本文
 - **確認ページで公開・修正・非公開に戻すと自動で作り直して一緒にコミットする**（下の m/ p/ g/・feed・sitemap も）。非公開にした記事のページは消える
 - 手で作り直すとき：`python tools/build_pages.py`（変わったファイルだけ書く。続けて2回動かすと2回目は「書きかえ 0ファイル」）。確認：`python tools/test_build_pages.py`
 - 記事が3件未満（`MIN_ARTICLES_INDEX`）の `g/`・`p/`・`m/` の個別ページは `<meta name="robots" content="noindex">` にして sitemap.xml・IndexNow から外す（薄いページで評価を下げないため。ページとサイト内のリンクは残す）。`data/glossary_pages.json` に intro がある用語は1件でも検索に出す。記事が3件に増えれば次の作り直しで自動的に戻る
+- 記事ページ `a/<id>.html` は、本文（summary + points + explain の q・a + quotes）が600字未満（`ARTICLE_MIN_CHARS`）なら `<meta name="robots" content="noindex,follow">` にして sitemap.xml・IndexNow から外す（feed.xml と一覧からのリンクは残す）。ただし `featured: true`・特集（`data/features.json`）の `related_article_ids` にある記事・`data/index_keep.json` にある記事は出す。`data/index_keep.json` は任意で、記事 id の文字列の配列（例 `["2026-11-18-mof-xxx", …]`。Hermes が Search Console で表示のあった記事から作る）。書き足して600字を超えれば次の作り直しで自動的に戻る
 - 記事ビューの「リンクをコピー」はこのページの URL をコピーする
 - ホームへのリンクはどのページも `/`（`/index.html` にしない。同じページが2つの URL に分かれないように）
 
