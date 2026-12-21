@@ -107,12 +107,18 @@ void main() {
   gl_FragColor = vec4(uColor * a, a);
 }`;
 
+/* 地図の色（2026-12 の紙面デザイン：生成りの紙に墨の濃淡。光の演出はなし）
+   前の夜の配色に戻すときは NIGHT を PAL に入れる */
+const PAPER = { clear: 0xf8f6f1, base: 0xe6e1d6, has: 0xb5ae9f, hot: 0x2a2926, side: 0x8f897c, line: 0xf8f6f1, lineHot: 0x000000, frame: 0x8f897c, sea: 0xf8f6f1, seaGlow: 0x000000, dust: false, bloom: false };
+const NIGHT = { clear: 0x04080f, base: 0x14294a, has: 0x2a8fb0, hot: 0xbfeaff, side: 0x1f5d86, line: 0x5f9fcc, lineHot: 0xd6f2ff, frame: 0x3f6f96, sea: 0x03070e, seaGlow: 0x0f2a48, dust: true, bloom: true };
+const PAL = PAPER;
+
 export function createMap({ canvas, overlay, dec, prefs, isMobile = false, reduced = false, onPick = () => {} }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   if (!renderer.getContext()) throw new Error("WebGL を使えません");
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.setClearColor(0x04080f, 1);
+  renderer.toneMapping = PAL.bloom ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; // 紙の色をそのまま出す
+  renderer.setClearColor(PAL.clear, 1);
 
   const ids = prefs.map((p) => p.id);
   const index = Object.fromEntries(ids.map((id, i) => [id, i]));
@@ -166,13 +172,13 @@ export function createMap({ canvas, overlay, dec, prefs, isMobile = false, reduc
   const C = (hex) => new THREE.Color(hex);
   const landMat = new THREE.ShaderMaterial({
     vertexShader: LAND_VS, fragmentShader: LAND_FS,
-    uniforms: { uState, uTime, uBase: { value: C(0x14294a) }, uHas: { value: C(0x2a8fb0) }, uHot: { value: C(0xbfeaff) }, uSide: { value: C(0x1f5d86) } },
+    uniforms: { uState, uTime, uBase: { value: C(PAL.base) }, uHas: { value: C(PAL.has) }, uHot: { value: C(PAL.hot) }, uSide: { value: C(PAL.side) } },
   });
   const land = new THREE.Mesh(landGeo, landMat);
   scene.add(land);
   const lineMat = new THREE.ShaderMaterial({
     vertexShader: LINE_VS, fragmentShader: LINE_FS,
-    uniforms: { uState, uLine: { value: C(0x5f9fcc) }, uHot: { value: C(0xd6f2ff) } },
+    uniforms: { uState, uLine: { value: C(PAL.line) }, uHot: { value: C(PAL.lineHot) } },
   });
   const lines = new THREE.LineSegments(lineGeo, lineMat);
   scene.add(lines);
@@ -183,7 +189,7 @@ export function createMap({ canvas, overlay, dec, prefs, isMobile = false, reduc
     toW(ib[0], ib[1], new THREE.Vector3()), toW(ib[2], ib[1], new THREE.Vector3()),
     toW(ib[2], ib[3], new THREE.Vector3()), toW(ib[0], ib[3], new THREE.Vector3()),
   ]);
-  const frameMat = new THREE.LineBasicMaterial({ color: 0x3f6f96, transparent: true, opacity: 0.6 });
+  const frameMat = new THREE.LineBasicMaterial({ color: PAL.frame, transparent: true, opacity: 0.6 });
   const insetFrame = new THREE.LineLoop(frameGeo, frameMat);
   insetFrame.position.y = 0.005;
   scene.add(insetFrame);
@@ -193,7 +199,7 @@ export function createMap({ canvas, overlay, dec, prefs, isMobile = false, reduc
   seaGeo.rotateX(-Math.PI / 2);
   const seaMat = new THREE.ShaderMaterial({
     vertexShader: SEA_VS, fragmentShader: SEA_FS, depthWrite: false,
-    uniforms: { uTime, uDeep: { value: C(0x03070e) }, uGlow: { value: C(0x0f2a48) }, uCenter: { value: new THREE.Vector3() } },
+    uniforms: { uTime, uDeep: { value: C(PAL.sea) }, uGlow: { value: C(PAL.seaGlow) }, uCenter: { value: new THREE.Vector3() } },
   });
   const sea = new THREE.Mesh(seaGeo, seaMat);
   sea.position.y = -0.01;
@@ -222,13 +228,14 @@ export function createMap({ canvas, overlay, dec, prefs, isMobile = false, reduc
     uniforms: { uTime, uPr, uTw: { value: reduced ? 0 : 1 }, uColor: { value: C(0xb8d8f6) } },
   });
   const dust = new THREE.Points(dustGeo, dustMat);
+  dust.visible = PAL.dust;
   scene.add(dust);
 
   /* ── 光のにじみ ── */
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), isMobile ? 0.5 : 0.6, 0.45, 0.32);
-  composer.addPass(bloom);
+  if (PAL.bloom) composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
   /* ── ラベル（名前）とバッジ（記事の数）：HTML を地図の上に重ねる ── */

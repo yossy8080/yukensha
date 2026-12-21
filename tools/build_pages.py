@@ -31,7 +31,7 @@ SITE = "https://yukensha.com"
 OG_DEFAULT = SITE + "/assets/og-image.png"
 FORM = "https://docs.google.com/forms/d/e/1FAIpQLSe30fi9qbWSkPtcU4dDkXgr1NCUvGQTBiDIa5CZJVfiiUH3nQ/viewform"
 GOATCOUNTER = '<script data-goatcounter="https://yossy8080.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>'
-ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304080f'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%238fd0ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23e8452c'/%3E%3C/svg%3E"
+ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231e1e1c'/%3E%3Crect x='8' y='7' width='16' height='5' fill='%23f8f6f1'/%3E%3Crect x='8' y='15' width='16' height='2' fill='%23f8f6f1'/%3E%3Crect x='8' y='20' width='16' height='2' fill='%23f8f6f1'/%3E%3Crect x='8' y='25' width='10' height='2' fill='%23f8f6f1'/%3E%3C/svg%3E"
 # sitemap.xml に必ず入れるページ（このあとに /a/ と記事のページを足す）
 FIXED_PAGES = ["/", "/ministries.html", "/pledges.html", "/local.html", "/opinion.html", "/about.html", "/privacy.html"]
 SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
@@ -201,10 +201,11 @@ def page(*, title, desc, canonical, og_type, og_image, ld, body, current="", glo
 <link rel="icon" href="{ICON}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Shippori+Mincho:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
 <link rel="stylesheet" href="/assets/article.css">
-{gl_css}{GOATCOUNTER}
+{gl_css}<link rel="stylesheet" href="/assets/shinbun.css">
+{GOATCOUNTER}
 </head>
 <body>
 {header(current)}

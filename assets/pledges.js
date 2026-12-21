@@ -292,6 +292,8 @@ function setupReveal() {
   els.forEach((el) => io.observe(el));
 }
 
+const USE_3D = false; // 2026-12 の紙面デザインで 3D（星空）はやめた。戻すときは true に
+
 function webglAvailable() {
   try {
     const c = document.createElement("canvas");
@@ -399,7 +401,7 @@ async function main() {
   addEventListener("load", relayout);
 
   /* WebGL（使えない・動きを減らす設定なら 3D なし） */
-  if (!reduced && webglAvailable()) {
+  if (USE_3D && !reduced && webglAvailable()) {
     try {
       const mod = await import("./scene3d.js");
       scene = mod.createScene({

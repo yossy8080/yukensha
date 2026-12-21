@@ -1,0 +1,218 @@
+/* 有権者 — 紙面のデザイン（2026-12 ニュートラル化。全ページで最後に読み込む）
+   方針：生成りの紙・墨一色・細い罫線。明朝・朱・夜空・光の演出はやめ、見出しもゴシック。
+   色は下の :root だけで決める。ほかの CSS は var(--text) などを参照しているので、ここで変数を置き換えると全体に効く。 */
+:root {
+  color-scheme: light;
+  --bg: #f8f6f1; --bg2: #efece4; --card-bg: #fbfaf7; --head-bg: #f8f6f1;
+  --fg: #1e1e1c; --muted-c: #64625c; --line: #d8d3c7; --line-strong: #1e1e1c;
+  --accent: #1e1e1c; --accent-ink: #f8f6f1;
+  --head-font: "Noto Sans JP", "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --body-font: "BIZ UDPGothic", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  --radius: 0px; --card-shadow-hover: none;
+  --hero-align: left;
+}
+:root {
+  --night-0: var(--bg); --night-1: var(--bg);
+  --glow: var(--accent); --glow-2: var(--accent); --shu: var(--accent);
+  --text: var(--fg); --sub: var(--muted-c); --paper: var(--bg); --paper-2: var(--bg2);
+  --ink: var(--fg); --muted: var(--muted-c); --rule: var(--line);
+  --glass: var(--head-bg);
+  --serif: var(--head-font); --sans: var(--body-font);
+}
+body { background: var(--bg); color: var(--fg); }
+body::before { background: var(--bg) !important; }
+a { text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+a:hover { color: var(--accent); }
+::selection { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.site-header { background: var(--head-bg); border-bottom: 1px solid var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.site-logo { font-family: var(--head-font); font-weight: 800; letter-spacing: .06em; color: var(--fg); }
+.site-nav a { color: var(--muted-c); }
+.site-nav a:hover, .site-nav a[aria-current="page"] { color: var(--fg); }
+.site-logo.is-arrived { animation: none; }
+footer { border-top: 1px solid var(--line); }
+footer::before { display: none; }
+body.home footer { background: var(--bg); }
+
+/* 見出しは全部ゴシック。字間を詰める */
+.page-title, .headline, .ml-title, .tk-h2, .ap-h2, .section-title, .faq summary, .tk-q, .said-q, .topic h4,
+.fresh-title, .stream-title, .ch-name, .later-title, .hero-title, .lm-title, .lm-p-name, .pc-title, .hall-card-title, .gl-term {
+  font-family: var(--head-font) !important; letter-spacing: .02em !important; text-shadow: none !important;
+}
+.quotes blockquote, .pc-quote { font-family: var(--body-font); }
+.quotes { border-left-color: var(--line-strong); }
+.explain, .g-short, .tk-toc { background: var(--bg2); border-color: var(--line); }
+.explain dt, .ap .explain-q { color: var(--fg); }
+.explain-label, .points-label, .tk-toc-h { color: var(--muted-c); }
+.points li::marker { color: var(--muted-c); }
+.kicker-ministry, .row-ministry { color: var(--accent); }
+.youten a { border-color: var(--line); }
+.ap-btn, .chips a { background: var(--bg2); border-color: var(--line); color: var(--fg); }
+.chips a[aria-current="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.tk-label { background: var(--fg); color: var(--bg); }
+.placeholder { background: var(--bg2); border-color: var(--line); }
+.item:target { background: var(--bg2); box-shadow: inset 2px 0 0 var(--accent); }
+
+/* ===== トップ ===== */
+.loader, .night, #scene, .flow, .hinomaru { display: none !important; }
+body.home { background: var(--bg); }
+.reveal, html.js .reveal { opacity: 1 !important; filter: none !important; transform: none !important; }
+.hero { min-height: 0; padding: calc(var(--header-h) + 64px) 20px 56px; place-items: start center; border-bottom: 1px solid var(--line); background: var(--hero-bg, var(--bg)); }
+.hero-inner { max-width: 820px; text-align: var(--hero-align, center); }
+.hero-eyebrow { color: var(--muted-c); letter-spacing: .12em; font-size: 14px; }
+.hero-title {
+  font-size: clamp(56px, 9vw, 104px); letter-spacing: .08em; text-indent: 0; line-height: 1.1;
+  background: none; -webkit-text-fill-color: currentColor; color: var(--fg); filter: none; font-weight: 800;
+}
+.hero-lead { color: var(--fg); letter-spacing: .02em; margin-top: 18px; }
+.hero-note { color: var(--muted-c); letter-spacing: .02em; }
+.hero-latest { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hero-latest-label { color: var(--accent); }
+.hero-latest a { color: var(--fg); }
+.hero-latest-m { color: var(--muted-c); }
+.hero-scroll { display: none; }
+
+.fresh, .tokushu { background: none; padding: 56px clamp(16px, 4vw, 64px) 40px; }
+.fresh-head, .stream-head { text-align: left; max-width: 1280px; margin: 0 auto 24px; padding: 0; }
+.eyebrow { color: var(--muted-c); letter-spacing: .2em; font-size: 12px; }
+.fresh-title, .stream-title { font-size: clamp(26px, 3vw, 34px); }
+.fresh-meta, .stream-meta, .stream-note { color: var(--muted-c); letter-spacing: 0; margin-left: 0; }
+.fresh-card { background: var(--card-bg); border: 1px solid var(--line); border-radius: var(--radius); color: var(--fg); }
+.fresh-card:hover, .fresh-card:focus-visible { border-color: var(--line-strong); box-shadow: var(--card-shadow-hover); color: var(--fg); transform: none; }
+.fresh-card:hover .fresh-headline { color: var(--fg); }
+.fresh-ph { background: var(--bg2); }
+.fresh-kicker { color: var(--muted-c); }
+.fresh-badge { background: var(--accent); color: var(--accent-ink); }
+.tokushu .fresh-badge { background: var(--fg); color: var(--bg); }
+.fresh-star { color: var(--muted-c); }
+.fresh-m { color: var(--accent); }
+.fresh-sum { color: var(--muted-c); }
+.ch-open { background: var(--bg); border: 1px solid var(--line-strong); color: var(--fg); box-shadow: none; border-radius: var(--radius); }
+.ch-open::before { display: none; }
+.ch-open:hover { background: var(--bg2); border-color: var(--fg); }
+
+/* 府省：3D をやめて、府省ごとのカードを並べる */
+.stream { padding: 40px clamp(16px, 4vw, 64px) 40px; border-top: 1px solid var(--line); }
+.chapters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; max-width: 1280px; margin: 0 auto; }
+.chapter, html.webgl .chapter { display: block !important; min-height: 0 !important; padding: 0 !important; max-width: none; margin: 0; }
+.ch-visual { display: none !important; }
+.ch-text { padding: 0 !important; display: block; }
+.ch-card { max-width: none; height: 100%; padding: 20px 22px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card-bg); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.ch-no { display: none; }
+.ch-name { font-size: 22px !important; margin: 0 0 2px; }
+.ch-count { margin-bottom: 10px; color: var(--muted-c); font-size: 13px; }
+.ch-latest { border-top-color: var(--line); margin-bottom: 16px; }
+.ch-latest li { border-bottom-color: var(--line); padding: 8px 0; }
+.ch-latest li:nth-child(n+3) { display: none; }
+.ch-latest a { font-size: 15px; color: var(--fg); }
+.ch-latest time { color: var(--muted-c); font-size: 12px; }
+.ch-card .ch-open { min-height: 40px; padding: 0 14px; font-size: 14px; }
+.quiet-title, .quiet-list li { font-family: var(--head-font); color: var(--muted-c); letter-spacing: .02em; }
+
+.later { min-height: 0 !important; padding: 48px 20px; border-top: 1px solid var(--line); }
+.later-title { font-size: clamp(28px, 4vw, 40px); color: var(--fg); text-indent: 0; }
+.later--live .later-title a:hover { color: var(--accent); text-shadow: none; }
+.later-soon { color: var(--muted-c); letter-spacing: .1em; text-indent: 0; }
+.later-soon::before, .later-soon::after { background: var(--line-strong); }
+.pledge-lead { color: var(--fg); }
+.pledge-parties li { background: var(--bg2); border-color: var(--line); color: var(--fg); }
+.pledge-btn { background: var(--fg); color: var(--bg); box-shadow: none; border-radius: var(--radius); min-height: 52px; }
+.pledge-btn:hover, .pledge-btn:focus-visible { box-shadow: none; transform: none; opacity: .88; }
+
+@media (max-width: 1024px) { .chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) {
+  .chapters { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .hero { padding: calc(var(--header-h) + 36px) 18px 36px; }
+  .hero-title { font-size: 56px; }
+  .ch-card { padding: 16px 18px; background: var(--card-bg) !important; }
+}
+
+/* ===== 記事ビュー（府省のカードから開くカードの輪とリーダー） ===== */
+.hall { background: var(--bg); color: var(--fg); }
+.hall-sky { display: none; }
+.hall-title { text-shadow: none; letter-spacing: .1em !important; }
+.hall-no { color: var(--muted-c); }
+.hall-close, .hall-nav, .hall-back, .hall-copy, .hall-reader-nav button, .hall-rlist {
+  background: var(--bg); color: var(--fg); border: 1px solid var(--line-strong); border-radius: 0;
+}
+.hall-close { border-radius: 50%; }
+.hall-close:hover, .hall-nav:hover:not(:disabled), .hall-back:hover, .hall-copy:hover,
+.hall-reader-nav button:hover, .hall-rlist:hover { background: var(--bg2); color: var(--fg); border-color: var(--fg); }
+.hall-rlist { background: var(--fg); color: var(--bg); font-weight: 700; }
+.hall-rlist:hover { background: var(--fg); color: var(--bg); opacity: .88; }
+.hall-card { background: var(--card-bg); border: 1px solid var(--line-strong); border-top: 3px solid var(--fg); border-radius: 0; box-shadow: 0 6px 24px rgba(30, 30, 28, calc(var(--f) * .12)); }
+.hall-card::before { display: none; }
+.hall-card::after { background: var(--bg); }
+.hall-card-meta, .hall-card-meta time { color: var(--muted-c); }
+.hall-card-meta time::before { display: none; }
+.hall-tag { border-color: var(--line); }
+.hall-card-open { color: var(--fg); }
+.hall-card-summary { color: var(--fg); }
+.hall-card-more { color: var(--fg); }
+.hall-counter, .hall-counter b { color: var(--fg); }
+.hall-dot::before { background: var(--line-strong); opacity: .35; }
+.hall-dot[aria-current="true"]::before { background: var(--fg); opacity: 1; box-shadow: none; }
+.hall-hint, .hall-reader-pos { color: var(--muted-c); }
+.hall-reader { background: var(--bg); }
+.hall-reader-bar, .hall-reader-nav { background: var(--head-bg); border-color: var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hall-reader .summary, .hall-reader .explain dd { color: var(--fg); }
+.hall-reader .explain, .hall-reader .source { background: var(--bg2); border-color: var(--line); }
+.hall-reader .source a { color: var(--fg); }
+.hall-reader .photo img { background: var(--bg2); }
+
+/* ===== 地方（日本地図）：地図は暗い色のまま「図」として枠に入れ、まわりを紙面に ===== */
+.lm-title, .lm-lead { color: var(--fg); text-shadow: none; }
+.lm-panel { background: var(--card-bg); border: 1px solid var(--line); border-top: 2px solid var(--fg); border-radius: 0; }
+.lm-card { background: var(--bg); border: 1px solid var(--line); border-radius: 0; }
+.lm-card:hover, .lm-card:focus-visible { background: var(--bg2); border-color: var(--fg); transform: none; }
+.lm-p-count, .lm-p-foot a { color: var(--fg); }
+.lm-region a, .lm-chips a { background: var(--bg); border: 1px solid var(--line); color: var(--muted-c); border-radius: 0; }
+.lm-region a.has, .lm-chips a { color: var(--fg); border-color: var(--line-strong); }
+.lm-region a:hover, .lm-chips a:hover { color: var(--fg); background: var(--bg2); border-color: var(--fg); }
+.lm-region a[aria-current] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.lm-n { color: var(--muted-c); }
+.lm-region a[aria-current] .lm-n { color: var(--bg); }
+.lm-stage { border-radius: 0; }
+
+/* ===== 公約チェッカー：色は墨1色。棒グラフも墨 ===== */
+.pledges { --pc-accent: var(--fg); --pc-accent-soft: var(--bg2); --pc-panel: var(--card-bg); --pc-line: var(--line); }
+html[data-v] .pledges, html[data-v] { --pc-accent: var(--fg); --pc-accent-soft: var(--bg2); --pc-panel: var(--card-bg); --pc-line: var(--line); }
+.pledges .hero-lead, .pledges .hero-note, .pc-election { text-shadow: none; color: var(--fg); }
+.pc-scores > div { background: var(--bg2); border-color: var(--line); }
+.pc-dummy { background: var(--bg2); }
+.pc-steps li.is-now .pc-step-n { color: var(--bg); }
+.pc-pledge { background: var(--card-bg); }
+.pc-dialog { background: var(--bg) !important; color: var(--fg); }
+.pc-dialog::backdrop { background: rgba(30, 30, 28, .45); }
+.pc-bar { background: var(--bg2); }
+
+/* 用語ポップアップ */
+.term { background: none; text-decoration-color: var(--muted-c); }
+.gl-pop, .gl-pop::before, .gl-sheet { background: var(--card-bg) !important; color: var(--fg); border-color: var(--line-strong) !important; box-shadow: 0 8px 30px rgba(0,0,0,.18); }
+.site-header { border-bottom: 3px double #1e1e1c; }
+.hero { border-bottom: 3px double #1e1e1c; }
+.hero-inner { max-width: 1280px; width: 100%; }
+.hero-title { font-size: clamp(56px, 8vw, 92px); letter-spacing: .02em; }
+.fresh-card, .ch-card { border-width: 0 0 1px 0; border-color: var(--line); background: transparent; }
+.fresh-card { border-top: 2px solid #1e1e1c; }
+.fresh-body { padding: 12px 2px 16px; }
+.fresh-headline { font-family: var(--head-font); font-size: 18px; }
+.ch-card { border-top: 2px solid #1e1e1c; padding: 14px 2px; }
+.kicker-ministry, .row-ministry, .fresh-m { color: #1e1e1c; font-weight: 700; }
+.fresh-badge { border-radius: 0; }
+
+/* 地方：地図の台・ラベル・バッジ・平らな地図（WebGL なし）も紙面の色に */
+.lm-stage { background: var(--bg); border: 1px solid var(--line-strong); box-shadow: none; }
+.lm-hint, .lm-inset-label { color: var(--muted-c); text-shadow: none; }
+.lm-label-in { background: var(--fg); border: 0; border-radius: 0; box-shadow: 0 4px 14px rgba(30, 30, 28, .25); }
+.lm-label-in b { color: var(--bg); font-family: var(--head-font); }
+.lm-label-in span { color: #d8d3c7; }
+.lm-badge { background: var(--fg); color: var(--bg); box-shadow: none; }
+.lm-svg path { fill: #e6e1d6; stroke: #f8f6f1; }
+.lm-svg path.has { fill: #b5ae9f; stroke: #f8f6f1; }
+.lm-svg path:hover { fill: #8f897c; }
+.lm-svg path.is-sel { fill: #2a2926; stroke: #f8f6f1; }
+.lm-svg-inset { stroke: #8f897c; }
+/* 公約チェッカー：議席数の行 */
+.pc-meta, .pc-meta span { color: var(--muted-c); }
+/* 角は丸めない（紙面の囲み記事の形） */
+.explain, .tk-toc, .g-short, .hero-latest, .hall-reader .explain, .hall-reader .source, .youten a, .photo img, .ap-btn, .ap-step, .chips a, .tag, .g-terms a, .pc-scores > div, .pc-pledge, .pc-method, .pc-stack-party, .pc-table-wrap, .static-pledges { border-radius: 0 !important; }

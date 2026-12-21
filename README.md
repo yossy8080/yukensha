@@ -2,6 +2,12 @@
 
 官邸・各府省の発表を、出典リンクつきで要約して載せるサイト。評価は入れない（評価は今後「オピニオン」に分ける）。
 
+## デザイン（2026-12〜 紙面のデザイン）
+- 「思想が強そう」と見られないように、生成りの紙・墨一色・細い罫線のニュートラルなデザインにした。日の丸・朱・明朝・夜空と光の演出はやめた。
+- 色と書体は `assets/shinbun.css`（全ページで最後に読み込む）の `:root` で決める。ほかの CSS の変数（`--text` `--glow` `--serif` など）はここで置き換わる。新しいページにもこの1行を入れる（build_pages.py のページは自動で入る）。
+- トップと公約チェッカーの 3D は止めている（`assets/home.js`・`assets/pledges.js` の `USE_3D = false`）。地方の日本地図は 3D のまま、色だけ紙の色（`assets/map3d.js` の `PAL`。夜の配色は `NIGHT`）。
+- 3D のコード（scene3d.js など）は消していないので、`USE_3D` を true にして shinbun.css を外せば前の見た目に戻せる。
+
 ## 毎日の流れ
 1. Hermes（毎朝の定期実行）が `python tools/collect.py` で新着を集める → `drafts/candidates.json`
    - 地方は `python tools/collect_local.py` → `drafts/local_candidates.json`（下の「毎日の地方ニュース」）

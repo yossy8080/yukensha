@@ -239,6 +239,8 @@ function setupReveal() {
   els.forEach((el) => io.observe(el));
 }
 
+const USE_3D = false;
+
 function webglAvailable() {
   try {
     const c = document.createElement("canvas");
@@ -403,8 +405,8 @@ async function main() {
   // ローディングを終える（データの用意ができたら。最大 1.5 秒）
   const loaded = finishLoader();
 
-  /* WebGL（使えなければフォールバックのまま） */
-  if (!reduced && webglAvailable()) {
+  /* WebGL（2026-12 の紙面デザインでトップの 3D は使わない。戻すときは USE_3D を true に） */
+  if (USE_3D && !reduced && webglAvailable()) {
     try {
       const mod = await import("./scene3d.js");
       scene = mod.createScene({
