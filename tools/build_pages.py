@@ -199,12 +199,15 @@ def page(*, title, desc, canonical, og_type, og_image, ld, body, current="", glo
 <meta name="twitter:card" content="summary_large_image">
 {tw}{lds}<link rel="alternate" type="application/atom+xml" title="有権者" href="/feed.xml">
 <link rel="icon" href="{ICON}">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
 <link rel="stylesheet" href="/assets/article.css">
 {gl_css}<link rel="stylesheet" href="/assets/shinbun.css">
+<script src="/assets/visit.js" defer></script>
 {GOATCOUNTER}
 </head>
 <body>
@@ -467,6 +470,16 @@ def youten_html(it) -> str:
             ' loading="eager" decoding="async"></a><figcaption>この記事の要点（タップで拡大）</figcaption></figure>')
 
 
+def share_html(url: str, title: str, what: str = "この記事") -> str:
+    """共有ボタン（LINE・X・リンクのコピー・スマホの共有メニュー）。押した数などは集めない。"""
+    u, t = quote(url, safe=""), quote(title, safe="")
+    return (f'<div class="share" data-url="{esc(url)}" data-title="{esc(title)}"><p class="share-h">{esc(what)}を共有</p>'
+            f'<a class="share-btn share-line" href="https://social-plugins.line.me/lineit/share?url={u}" target="_blank" rel="noopener nofollow">LINEで送る</a>'
+            f'<a class="share-btn share-x" href="https://x.com/intent/post?text={t}&amp;url={u}" target="_blank" rel="noopener nofollow">Xでポスト</a>'
+            '<button type="button" class="share-btn share-copy">リンクをコピー</button>'
+            '<button type="button" class="share-btn share-more" hidden>ほかのアプリ</button></div>\n')
+
+
 def article_page(it, ctx: Ctx, newer, older, words=(), related=(), feats=(), youten=False) -> str:
     aid = it["id"]
     canonical = f"{SITE}/a/{aid}.html"
@@ -530,7 +543,7 @@ def article_page(it, ctx: Ctx, newer, older, words=(), related=(), feats=(), you
   {source_line(it)}{refs_line(it)}
   {f'<p class="tags">{tags}</p>' if tags else ""}
 </article>
-{features_html(feats)}{words_html(words)}
+{share_html(canonical, it.get("title", ""))}{features_html(feats)}{words_html(words)}
 {related_html(related, ctx)}
 <nav class="ap-links" aria-label="ほかの記事">
   <p class="ap-actions">{f'<a class="ap-btn" href="{esc(ctx.list_href(it, gid))}">{esc(gname)}の記事一覧</a>' if gname else ""}<a class="ap-btn" href="/a/">すべての記事</a></p>
@@ -1132,7 +1145,7 @@ def feature_page(f, ctx: Ctx, related=(), words=()) -> str:
   <p class="source tk-source">出典はすべて公式ページ。各章の「参考」と予定表・よくある質問の「出典」の公式ページをもとに有権者がまとめて作成（最終更新 {ymd(up)}）</p>
   {f'<p class="tags">{tags}</p>' if tags else ""}
 </article>
-{related_html(related, ctx)}
+{share_html(canonical, f.get("title", ""), "この特集")}{related_html(related, ctx)}
 {words_html(words, "この特集に出てくる言葉")}
 <nav class="ap-links" aria-label="ほかのページ">
   <p class="ap-actions"><a class="ap-btn" href="/t/">ほかの特集</a><a class="ap-btn" href="/a/">すべての記事</a></p>

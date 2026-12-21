@@ -19,6 +19,8 @@
 <meta name="theme-color" content="#f8f6f1">
 <script>document.documentElement.classList.add("js");</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231e1e1c'/%3E%3Crect x='8' y='7' width='16' height='5' fill='%23f8f6f1'/%3E%3Crect x='8' y='15' width='16' height='2' fill='%23f8f6f1'/%3E%3Crect x='8' y='20' width='16' height='2' fill='%23f8f6f1'/%3E%3Crect x='8' y='25' width='10' height='2' fill='%23f8f6f1'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
@@ -62,6 +64,7 @@
   <section class="hero" id="hero" aria-labelledby="hero-title">
     <div class="hero-inner">
       <p class="hero-eyebrow">日本の政治・行政を、はじめから</p>
+      <p class="hero-issue" id="hero-issue" hidden></p>
       <h1 class="hero-title" id="hero-title">有権者</h1>
       <p class="hero-lead">日本の官邸・各府省の情報を、<br>初めての人でもわかるように解説する。</p>
       <p class="hero-note">出典は公式ページだけ。良い・悪いの評価は載せない。</p>
@@ -75,6 +78,7 @@
       <h2 class="fresh-title" id="new-title">新着ニュース</h2>
       <p class="fresh-meta" id="new-meta"></p>
     </header>
+    <p class="fresh-since" id="new-since" hidden></p>
     <ul class="fresh-grid" id="new-list"></ul>
     <p class="fresh-more" hidden><button type="button" class="ch-open" id="new-more" aria-expanded="false" aria-controls="new-list"></button></p>
     <noscript><p class="fresh-meta">新しい記事は <a href="a/">記事一覧</a> で読めます。</p></noscript>
@@ -88,6 +92,15 @@
     </header>
     <ul class="fresh-grid tokushu-grid" id="tokushu-list"></ul>
     <p class="fresh-more"><a class="ch-open" href="t/">特集をすべて見る <span aria-hidden="true">→</span></a></p>
+  </section>
+
+  <section class="yotei" id="yotei" aria-labelledby="yotei-title" hidden>
+    <header class="fresh-head reveal">
+      <p class="eyebrow">Schedule</p>
+      <h2 class="fresh-title" id="yotei-title">これからの予定</h2>
+      <p class="fresh-meta">決まっている日程と、例年の時期（「予定」の印は日付が未確定）。押すとくわしい特集へ</p>
+    </header>
+    <ol class="yotei-list" id="yotei-list"></ol>
   </section>
 
   <section class="stream" id="stream" aria-labelledby="stream-title">
@@ -138,6 +151,7 @@
   </div>
 </footer>
 <script src="assets/app.js"></script>
+<script src="assets/visit.js"></script>
 <script src="assets/glossary.js"></script>
 <script type="module" src="assets/home.js"></script>
 </body>

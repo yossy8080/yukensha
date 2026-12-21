@@ -338,3 +338,48 @@ body.home footer { background: transparent; }
   .ch-name { padding-right: 58px; }
 }
 .hero-eyebrow, .hero-lead, .hero-note, .hero-latest { margin-left: 0; margin-right: 0; text-align: left; }
+
+/* ===================== また来たくなる仕掛け（2026-12） ===================== */
+/* 本日の紙面：日付と号数（新聞の題字の横の日付欄） */
+.hero-issue { grid-column: 2; justify-self: start; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 8px; padding: 4px 0; border-top: 1px solid var(--fg); border-bottom: 1px solid var(--fg); font-size: 14px; letter-spacing: .06em; }
+.hero-issue[hidden] { display: none; }
+.hero-issue-no { padding: 0 8px; background: var(--ai); color: #fff; font-weight: 700; }
+/* 前回からの新着 */
+.fresh-since { max-width: 1280px; margin: -8px auto 20px; padding: 10px 14px; background: var(--card-bg); border: 1px solid var(--line); border-left: 4px solid var(--ai); font-size: 15px; }
+.fresh-since[hidden] { display: none; }
+.fresh-since b { color: var(--ai); font-size: 1.15em; }
+/* 既読：見出しを少し薄く、印をつける */
+.fresh-read { padding: 1px 8px; border: 1px solid var(--line-strong); color: var(--muted-c); font-size: 12px; font-weight: 700; letter-spacing: .1em; }
+.fresh-card.is-read .fresh-headline, a.is-read { color: var(--muted-c); }
+.ch-latest a.is-read::after, .ml-title a.is-read::after, .ap-rel a.is-read::after, .hero-latest a.is-read::after { content: "既読"; margin-left: 8px; padding: 0 6px; border: 1px solid var(--line); font-size: 11px; font-weight: 400; color: var(--muted-c); vertical-align: .15em; }
+
+/* これからの予定：暦のように日付を左に */
+.yotei { padding: 40px clamp(16px, 4vw, 64px) 32px; }
+.yotei[hidden] { display: none; }
+.yotei-list { list-style: none; margin: 0 auto; padding: 0; max-width: 1280px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+.yotei-item { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); column-gap: 16px; padding: 14px 4px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--fg); }
+.yotei-item:hover { background: var(--card-bg); }
+.yotei-item:hover .yotei-event { color: var(--ai); text-decoration: underline; }
+.yotei-date { grid-row: 1 / span 2; font-family: var(--head-font); font-weight: 700; font-size: 17px; line-height: 1.5; color: var(--ai); border-right: 1px solid var(--line); padding-right: 10px; }
+.yotei-plan { display: inline-block; margin-top: 4px; padding: 0 6px; border: 1px dashed var(--ai); font-size: 11px; font-weight: 700; letter-spacing: .1em; }
+.yotei-date .yotei-plan { display: table; }
+.yotei-event { font-size: 16px; line-height: 1.65; font-weight: 700; }
+.yotei-f { font-size: 13px; color: var(--muted-c); }
+@media (max-width: 860px) { .yotei-list { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) {
+  .hero-issue { font-size: 12px; gap: 2px 8px; letter-spacing: 0; }
+  .yotei-item { grid-template-columns: 6.6em minmax(0, 1fr); column-gap: 12px; }
+  .yotei-date { font-size: 15px; }
+}
+
+/* 共有ボタン（記事・特集のページ） */
+.share { margin: 28px 0 0; padding: 16px 0; border-top: 1px solid var(--fg); border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.share-h { margin: 0 8px 0 0; font-family: var(--head-font); font-weight: 700; font-size: 15px; }
+.share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--fg); font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.share-btn:hover { background: var(--bg2); color: var(--fg); }
+.share-line { background: #06c755; border-color: #06c755; color: #fff; } /* LINE の指定の緑（ボタンの決まり） */
+.share-line:hover { background: #05b04b; color: #fff; }
+.share-x { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.share-x:hover { background: #000; color: var(--bg); }
+.share-more[hidden] { display: none; }
+@media (max-width: 560px) { .share-btn { flex: 1 1 40%; } .share-h { flex: 1 1 100%; } }
