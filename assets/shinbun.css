@@ -1,11 +1,14 @@
 /* 有権者 — 紙面のデザイン（2026-12 ニュートラル化。全ページで最後に読み込む）
-   方針：生成りの紙・墨一色・細い罫線。明朝・朱・夜空・光の演出はやめ、見出しもゴシック。
+   方針：生成りの紙・墨・細い罫線に、差し色の藍を1色だけ。和紙の地・縦書きの題字・青海波で日本らしさを出す（朱・日の丸・筆文字は使わない）。
+   明朝・朱・夜空・光の演出はやめ、見出しもゴシック。
    色は下の :root だけで決める。ほかの CSS は var(--text) などを参照しているので、ここで変数を置き換えると全体に効く。 */
 :root {
   color-scheme: light;
   --bg: #f8f6f1; --bg2: #efece4; --card-bg: #fbfaf7; --head-bg: #f8f6f1;
   --fg: #1e1e1c; --muted-c: #64625c; --line: #d8d3c7; --line-strong: #1e1e1c;
-  --accent: #1e1e1c; --accent-ink: #f8f6f1;
+  --accent: #24426b; --accent-ink: #f8f6f1;
+  --ai: #24426b;          /* 藍（ただ1つの差し色。朱・赤・政党を思わせる強い青は使わない） */
+  --ai-soft: #c9d1dd;     /* 青海波の線 */
   --head-font: "Noto Sans JP", "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", sans-serif;
   --body-font: "BIZ UDPGothic", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
   --radius: 0px; --card-shadow-hover: none;
@@ -216,3 +219,122 @@ html[data-v] .pledges, html[data-v] { --pc-accent: var(--fg); --pc-accent-soft: 
 .pc-meta, .pc-meta span { color: var(--muted-c); }
 /* 角は丸めない（紙面の囲み記事の形） */
 .explain, .tk-toc, .g-short, .hero-latest, .hall-reader .explain, .hall-reader .source, .youten a, .photo img, .ap-btn, .ap-step, .chips a, .tag, .g-terms a, .pc-scores > div, .pc-pledge, .pc-method, .pc-stack-party, .pc-table-wrap, .static-pledges { border-radius: 0 !important; }
+
+
+/* ===================== 和の要素（2026-12 改良） ===================== */
+/* 和紙の地：細かな繊維のゆらぎ（SVG のノイズ。画像ファイルなし） */
+body, body.home {
+  background-color: var(--bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .35' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .42 0 0 0 0 .36 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+body::before { display: none; }
+.hall, .hall-reader { background-image: inherit; }
+
+/* ヘッダー：上に藍の細い帯 */
+.site-header { box-shadow: inset 0 3px 0 var(--ai); }
+.site-logo { color: var(--ai); }
+.site-nav a[aria-current="page"]::after { background: var(--ai); }
+
+/* 青海波（藍の細線）。帯として使う */
+.seigaiha, .hero::after, footer::after {
+  --s: 36px; --c: var(--ai-soft); --b: var(--bg);
+  background-color: var(--b);
+  background-image:
+    radial-gradient(circle at 100% 150%, var(--b) 24%, var(--c) 24% 28%, var(--b) 28% 36%, var(--c) 36% 40%, var(--b) 40% 48%, var(--c) 48% 52%, transparent 52%),
+    radial-gradient(circle at 0 150%, var(--b) 24%, var(--c) 24% 28%, var(--b) 28% 36%, var(--c) 36% 40%, var(--b) 40% 48%, var(--c) 48% 52%, transparent 52%),
+    radial-gradient(circle at 50% 100%, var(--b) 10%, var(--c) 10% 14%, var(--b) 14% 23%, var(--c) 23% 27%, var(--b) 27% 36%, var(--c) 36% 40%, var(--b) 40% 49%, var(--c) 49% 53%, transparent 53%),
+    radial-gradient(circle at 100% 50%, var(--b) 5%, var(--c) 5% 9%, var(--b) 9% 18%, var(--c) 18% 22%, var(--b) 22% 31%, var(--c) 31% 35%, var(--b) 35% 44%, var(--c) 44% 48%, transparent 48%),
+    radial-gradient(circle at 0 50%, var(--b) 5%, var(--c) 5% 9%, var(--b) 9% 18%, var(--c) 18% 22%, var(--b) 22% 31%, var(--c) 31% 35%, var(--b) 35% 44%, var(--c) 44% 48%, transparent 48%);
+  background-size: var(--s) calc(var(--s) / 2);
+}
+
+/* ── トップの題字：新聞の題字のように、藍の地に白抜きの縦書き ── */
+.hero { position: relative; padding-bottom: 92px; border-bottom: 0; background: none; }
+.hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 44px; border-top: 1px solid var(--fg); border-bottom: 3px double var(--fg); }
+.hero-inner {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(24px, 4vw, 56px); align-items: center;
+  max-width: 1120px; text-align: left;
+}
+.hero-title {
+  grid-column: 1; grid-row: 1 / span 5;
+  writing-mode: vertical-rl; text-orientation: upright;
+  margin: 0; padding: .45em .32em; background: var(--ai); color: #fff; -webkit-text-fill-color: #fff;
+  font-size: clamp(56px, 7.2vw, 96px); line-height: 1; letter-spacing: .14em !important;
+  box-shadow: 6px 6px 0 var(--ai-soft);
+}
+.hero-eyebrow, .hero-lead, .hero-note, .hero-latest { grid-column: 2; justify-self: start; }
+.hero-eyebrow { margin: 0 0 6px; color: var(--ai); font-weight: 700; letter-spacing: .3em; }
+.hero-eyebrow::before { content: ""; display: inline-block; width: 28px; height: 2px; margin-right: 12px; vertical-align: middle; background: var(--ai); }
+.hero-lead { font-family: var(--head-font); font-weight: 700; font-size: clamp(22px, 2.8vw, 34px); line-height: 1.6; margin-top: 6px; }
+.hero-latest { border-left: 4px solid var(--ai) !important; background: var(--card-bg); }
+.hero-latest-label { color: var(--ai); }
+
+/* ── 見出しの番号：漢数字の藍の札（一・二・三…）。英字の小見出しは使わない ── */
+main#top { counter-reset: men; }
+.fresh-head .eyebrow, .stream-head .eyebrow, .later .eyebrow { font-size: 0; letter-spacing: 0; margin: 0 0 10px; }
+.fresh-head .eyebrow::before, .stream-head .eyebrow::before, .later .eyebrow::before {
+  counter-increment: men; content: counter(men, cjk-decimal);
+  display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 6px;
+  background: var(--ai); color: #fff; font-family: var(--head-font); font-size: 18px; font-weight: 700;
+}
+.fresh-title, .stream-title, .later-title { color: var(--fg); }
+.fresh-head, .stream-head { border-bottom: 1px solid var(--fg); padding-bottom: 12px; }
+
+/* 差し色の藍：ラベル・府省名・ボタン */
+.fresh-badge { background: var(--ai); color: #fff; }
+.tokushu .fresh-badge, .tk-label { background: var(--ai); color: #fff; }
+.fresh-m, .kicker-ministry, .row-ministry { color: var(--ai); }
+.fresh-card { border-top-color: var(--ai); }
+.fresh-card:hover .fresh-headline, .ch-latest a:hover, .ml-title a:hover { color: var(--ai); }
+.ch-open:hover { border-color: var(--ai); color: var(--ai); }
+.pledge-btn, .hall-rlist { background: var(--ai); border-color: var(--ai); color: #fff; }
+.chips a[aria-current="true"] { background: var(--ai); border-color: var(--ai); color: #fff; }
+.explain { border-left: 4px solid var(--ai); }
+.explain-label, .points-label, .tk-toc-h { color: var(--ai); }
+.points li::marker { color: var(--ai); }
+.tk-h2, .ap-h2, .section-title { border-bottom-color: var(--fg); }
+.tk-h2::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; background: var(--ai); vertical-align: .15em; }
+
+/* ── 府省のカード：右上に府省の1文字（藍の枠の札）。押すとその府省の記事がひらく ── */
+.chapter, html.webgl .chapter { position: relative; }
+.ch-visual { display: block !important; position: absolute !important; top: 18px; right: 18px; width: 58px; height: 58px; z-index: 2; order: 0; }
+.ch-anchor, html .ch-anchor { position: static !important; width: 58px !important; height: 58px !important; margin: 0 !important; }
+.emblem-hit { inset: 0 !important; border-radius: 0; }
+.emblem-fallback, html:not(.webgl) .emblem-fallback {
+  display: grid !important; position: absolute; inset: 0; place-items: center;
+  clip-path: none !important; background: var(--card-bg) !important; filter: none !important; animation: none !important;
+  border: 1.5px solid var(--ai); box-shadow: 3px 3px 0 var(--ai-soft);
+}
+.emblem-fallback span, html:not(.webgl) .emblem-fallback span {
+  font-family: var(--head-font) !important; font-weight: 700; font-size: 30px !important; color: var(--ai) !important; text-shadow: none !important;
+}
+.emblem-hit:hover .emblem-fallback, html:not(.webgl) .emblem-hit:hover .emblem-fallback { background: var(--ai) !important; filter: none !important; }
+.emblem-hit:hover .emblem-fallback span, html:not(.webgl) .emblem-hit:hover .emblem-fallback span { color: #fff !important; }
+.ch-card { border-top: 3px solid var(--fg); }
+.ch-name { padding-right: 70px; }
+.ch-card .ch-count { padding-right: 70px; }
+
+/* 後半のセクション（オピニオン・地方・公約チェッカー）も題字を縦に並べない代わりに中央の札 */
+.later .eyebrow::before { margin: 0 auto; }
+
+/* フッター：上に青海波の帯 */
+footer { position: relative; margin-top: 56px; }
+footer::after { content: ""; position: absolute; left: 0; right: 0; top: -45px; height: 44px; border-top: 1px solid var(--fg); }
+body.home footer { background: transparent; }
+
+@media (max-width: 720px) {
+  .hero { padding-bottom: 72px; }
+  .hero::after { height: 34px; }
+  .hero-inner { column-gap: 18px; align-items: start; }
+  .hero-title { font-size: 44px; padding: .4em .28em; box-shadow: 4px 4px 0 var(--ai-soft); }
+  .hero-lead { font-size: 18px; margin-top: 0; }
+  .hero-lead br { display: none; }
+  .hero-eyebrow { font-size: 12px; letter-spacing: .14em; }
+  .hero-eyebrow::before { width: 14px; margin-right: 8px; }
+  .hero-latest { grid-column: 1 / -1; margin-top: 18px; text-align: left; align-items: flex-start; justify-content: flex-start; }
+  .ch-visual { top: 14px; right: 14px; width: 48px; height: 48px; }
+  .ch-anchor, html .ch-anchor { width: 48px !important; height: 48px !important; }
+  .emblem-fallback span, html:not(.webgl) .emblem-fallback span { font-size: 24px !important; }
+  .ch-name { padding-right: 58px; }
+}
+.hero-eyebrow, .hero-lead, .hero-note, .hero-latest { margin-left: 0; margin-right: 0; text-align: left; }
