@@ -11,6 +11,15 @@
 /* global Y */
 import { initHall } from "./hall.js";
 
+/* 2026-12：記事は1件ずつのページ（a/<id>.html）、府省の記事は一覧ページ（m/<id>.html）で読む。
+   前のカードの輪のビューへのリンク（#a=… / #m=…）は、そのページへ移す */
+{
+  const h = location.hash;
+  if (/^#a=./.test(h)) location.replace("/a/" + h.slice(3) + ".html");
+  else if (/^#m=./.test(h)) location.replace("/m/" + h.slice(3) + ".html");
+}
+
+
 const html = document.documentElement;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const isMobile = matchMedia("(max-width: 720px)").matches || matchMedia("(pointer: coarse)").matches;
@@ -60,16 +69,16 @@ function fold() {
 /* ── 章の HTML ── */
 function chapterHTML(s, i, n, items) {
   const latest = items.slice(0, 3).map((it) => `
-      <li><time datetime="${Y.esc(it.date)}">${Y.fmtDate(it.date)}</time><a href="#a=${encodeURIComponent(it.id)}">${Y.esc(it.title)}</a></li>`).join("");
+      <li><time datetime="${Y.esc(it.date)}">${Y.fmtDate(it.date)}</time><a href="a/${encodeURIComponent(it.id)}.html">${Y.esc(it.title)}</a></li>`).join("");
   const id = Y.esc(s.id);
   // 物体はいつも同じ側（PC は右、スマホは上）。文章は PC は左、スマホは下
   return `
   <section class="chapter" id="ch-${id}" data-i="${i}" aria-labelledby="ch-${id}-title">
     <div class="ch-visual">
       <div class="ch-anchor">
-        <button type="button" class="emblem-hit" data-m="${id}" aria-label="${Y.esc(s.name)}の記事をひらく">
+        <a class="emblem-hit" href="m/${id}.html" aria-label="${Y.esc(s.name)}の記事一覧">
           <span class="emblem-fallback" aria-hidden="true"><span>${Y.esc(s.emblem || s.name.slice(0, 1))}</span></span>
-        </button>
+        </a>
       </div>
     </div>
     <div class="ch-text">
@@ -78,7 +87,7 @@ function chapterHTML(s, i, n, items) {
         <h3 class="ch-name" id="ch-${id}-title">${Y.esc(s.name)}</h3>
         <p class="ch-count">記事 ${items.length}件${s.note ? `<span>${Y.esc(s.note)}</span>` : ""}</p>
         <ul class="ch-latest">${latest}</ul>
-        <button type="button" class="ch-open" data-m="${id}">記事をひらく <span aria-hidden="true">→</span></button>
+        <a class="ch-open" href="m/${id}.html">${Y.esc(s.name)}の記事一覧 <span aria-hidden="true">→</span></a>
       </div>
     </div>
   </section>`;
@@ -107,7 +116,7 @@ function pickFresh(all) {
 }
 function freshHTML(it, i, srcMap, prefMap) {
   const local = !!it.pref;
-  const href = local ? `local.html?p=${encodeURIComponent(it.pref)}#a=${encodeURIComponent(it.id)}` : `#a=${encodeURIComponent(it.id)}`;
+  const href = `a/${encodeURIComponent(it.id)}.html`; // 国も地方も、記事は1件ずつのページで読む
   const name = local ? `地方・${prefMap[it.pref]?.name || ""}` : srcMap[it.ministry]?.name || "";
   const p = Array.isArray(it.photos) && it.photos[0];
   const img = p && p.src && p.ok_license === true && p.ok_people === true
@@ -268,7 +277,7 @@ async function main() {
   const top = news.find((n) => n.featured) || news[0];
   const latest = $("#hero-latest");
   if (top && latest) {
-    latest.innerHTML = `<span class="hero-latest-label">最新</span><a href="#a=${encodeURIComponent(top.id)}">${Y.esc(top.title)}</a><span class="hero-latest-m">${Y.esc(srcMap[top.ministry]?.name || "")}</span>`;
+    latest.innerHTML = `<span class="hero-latest-label">最新</span><a href="a/${encodeURIComponent(top.id)}.html">${Y.esc(top.title)}</a><span class="hero-latest-m">${Y.esc(srcMap[top.ministry]?.name || "")}</span>`;
     latest.hidden = false;
   }
 

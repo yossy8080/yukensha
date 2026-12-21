@@ -533,7 +533,7 @@ def article_page(it, ctx: Ctx, newer, older, words=(), related=(), feats=(), you
 {features_html(feats)}{words_html(words)}
 {related_html(related, ctx)}
 <nav class="ap-links" aria-label="ほかの記事">
-  <p class="ap-actions"><a class="ap-btn" href="{esc(ctx.view_href(it))}" rel="nofollow">3Dの記事ビューで読む</a>{f'<a class="ap-btn" href="{esc(ctx.list_href(it, gid))}">{esc(gname)}の記事一覧</a>' if gname else ""}<a class="ap-btn" href="/a/">すべての記事</a></p>
+  <p class="ap-actions">{f'<a class="ap-btn" href="{esc(ctx.list_href(it, gid))}">{esc(gname)}の記事一覧</a>' if gname else ""}<a class="ap-btn" href="/a/">すべての記事</a></p>
   {f'<div class="ap-steps">{steps}</div>' if steps else ""}
 </nav>
 </div>"""
@@ -605,13 +605,12 @@ def group_page(kind, g, its, ctx: Ctx, home_url="", home_label="", noindex=False
     desc = short_desc(f"{what}をもとにした記事{len(its)}件を、新しい順に要約で紹介。最新：{its[0].get('title', '')}")
     if local:
         lead = f"{name}の公式発表をもとにした記事（{len(its)}件）を、新しい順に並べています。"
-        views = f'<a class="ap-btn" href="/local.html?p={esc(gid)}">3Dの日本地図で見る</a>'
+        views = f'<a class="ap-btn" href="/local.html?p={esc(gid)}">日本地図で見る</a>'
         up = ("地方", SITE + "/p/")
     else:
         what = g["note"] + "を、元の言葉の引用と要約で載せています" if g.get("note") else name + "の発表を要約しています"
         lead = f"{what}（{len(its)}件・新しい順）。"
-        views = (f'<a class="ap-btn" href="/#m={esc(gid)}">3Dの記事ビューで見る</a>'
-                 f'<a class="ap-btn" href="/ministries.html?m={esc(gid)}">府省別のページで見る</a>')
+        views = f'<a class="ap-btn" href="/ministries.html?m={esc(gid)}">府省別のページで見る</a>'
         up = ("府省別", SITE + "/m/")
     if home_url:
         lead += f'元の情報：<a href="{esc(home_url)}" target="_blank" rel="noopener">{esc(home_label)}</a>'

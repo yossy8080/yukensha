@@ -8,6 +8,15 @@
 
 /* global Y */
 import { initHall } from "./hall.js";
+
+/* 2026-12：記事は1件ずつのページ（a/<id>.html）、（地方の記事も同じ）。
+   前のカードの輪のビューへのリンク（#a=… / #m=…）は、そのページへ移す */
+{
+  const h = location.hash;
+  if (/^#a=./.test(h)) location.replace("/a/" + h.slice(3) + ".html");
+  else if (/^#m=./.test(h)) location.replace("/m/" + h.slice(3) + ".html");
+}
+
 import { decodeMap, hitTest } from "./prefmap.js";
 
 const html = document.documentElement;
@@ -72,7 +81,7 @@ async function main() {
   /* ── 選んだ県のパネル ── */
   const panel = $("#lm-panel"), live = $("#lm-live");
   function cardHTML(it) {
-    return `<li><a class="lm-card" href="#a=${encodeURIComponent(it.id)}">
+    return `<li><a class="lm-card" href="/a/${encodeURIComponent(it.id)}.html">
       <time datetime="${Y.esc(it.date)}">${Y.fmtDate(it.date)}</time>
       <span class="lm-card-title">${Y.esc(it.title)}</span>
       <span class="lm-card-sum">${Y.esc(it.summary)}</span>
