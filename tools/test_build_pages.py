@@ -394,10 +394,9 @@ class TestBuiltSite(unittest.TestCase):
                   "https://yukensha.com/feed.xml", "https://yukensha.com/m/"):
             self.assertIn(u, urls)
         self.assertNotIn("https://yukensha.com/g/y.html", urls)  # noindex のページは送らない
-        lit = next(x for x in self.local if '<meta name="robots" content="noindex">' in (ROOT / "p" / f"{x['pref']}.html").read_text(encoding="utf-8")
-                   and not thin_a(x))
+        lit = next(x for x in self.local if '<meta name="robots" content="noindex">' in (ROOT / "p" / f"{x['pref']}.html").read_text(encoding="utf-8"))
         urls = rs.indexnow_urls(None, [lit["id"]])  # 作り直しに失敗して result が無いときも
-        self.assertIn(f"https://yukensha.com/a/{lit['id']}.html", urls)
+        self.assertEqual(f"https://yukensha.com/a/{lit['id']}.html" in urls, not thin_a(lit))
         self.assertNotIn(f"https://yukensha.com/p/{lit['pref']}.html", urls)
 
     def test_no_unapproved_photos(self):
@@ -456,16 +455,45 @@ class TestBuiltSite(unittest.TestCase):
             self.assertRegex(f.read_text(encoding="utf-8"), r'<li><a href="/?t/"( aria-current="page")?>特集</a></li>', f.name)
 
     def test_home_tokushu_section(self):
-        """トップ：#tokushu は #new のすぐ後・#stream の前、最初は hidden。home.js は 3D のクリック判定から外す。"""
+        """トップ：#tokushu は #new のすぐ後・#stream の前、特集が0件のときだけ hidden。home.js は 3D のクリック判定から外す。"""
         t = (ROOT / "index.html").read_text(encoding="utf-8")
         i_new, i_t, i_s = t.find('id="new"'), t.find('id="tokushu"'), t.find('id="stream"')
         self.assertTrue(0 < i_new < i_t < i_s)
-        self.assertRegex(t, r'<section class="tokushu" id="tokushu"[^>]*\bhidden>')
+        n = len(bp.clean_features(bp.read_json(ROOT / "data" / "features.json", [])))
+        self.assertEqual(bool(re.search(r'<section class="tokushu" id="tokushu"[^>]*\bhidden>', t)), n == 0)
         self.assertNotRegex(t[t.find("</section>", i_new) + 10:t.find('<section class="tokushu"')], r"<section")  # あいだにほかのセクションが無い
         self.assertLess(t.find('href="#new">新着'), t.find('href="t/">特集'))
         js = (ROOT / "assets" / "home.js").read_text(encoding="utf-8")
         self.assertRegex(js, r'const blocked = .*\.tokushu')
         self.assertIn('const gap = pageY(stream) - (pageY(hero) + hero.offsetHeight);', js)  # 3D の変形は今までどおり #stream から
+
+    def test_home_static_links(self):
+        """トップの HTML（JS なし）に、公開中の特集すべての /t/ と新着 12本の /a/ のリンク（新しい順）。home.js は中身を置きかえる。"""
+        t = (ROOT / "index.html").read_text(encoding="utf-8")
+        for name in ("STATIC-NEW", "STATIC-TOKUSHU"):
+            self.assertEqual(t.count(f"<!-- {name}:BEGIN -->"), 1)
+            self.assertEqual(t.count(f"<!-- {name}:END -->"), 1)
+        tk = t[t.find('id="tokushu-list"'):t.find("</ul>", t.find('id="tokushu-list"'))]
+        feats = bp.clean_features(bp.read_json(ROOT / "data" / "features.json", []))
+        self.assertEqual(re.findall(r'href="/t/([^"]+)\.html"', tk), [f["slug"] for f in feats])
+        for f in feats:
+            self.assertTrue((ROOT / "t" / f"{f['slug']}.html").is_file())
+        nw = t[t.find('id="new-list"'):t.find("</ul>", t.find('id="new-list"'))]
+        ids = re.findall(r'href="/a/([^"]+)\.html"', nw)
+        self.assertEqual(len(ids), min(bp.HOME_FRESH, len(self.items)))
+        self.assertEqual(len(set(ids)), len(ids))
+        by_id = {it["id"]: it for it in self.items}
+        dates = [by_id[i]["date"] for i in ids]
+        self.assertEqual(dates, sorted(dates, reverse=True))
+        for i in ids:
+            self.assertTrue((ROOT / "a" / f"{i}.html").is_file(), i)
+        # いちばん新しい公開日の記事が先に入る
+        newest = max(str(it.get("published_at") or "")[:10] for it in self.items)
+        same = [it["id"] for it in self.items if str(it.get("published_at") or "")[:10] == newest]
+        self.assertTrue(set(ids) <= set(same) or set(same) <= set(ids))
+        js = (ROOT / "assets" / "home.js").read_text(encoding="utf-8")
+        self.assertIn('$("#new-list").innerHTML = ', js)
+        self.assertIn('$("#tokushu-list").innerHTML = ', js)
 
 
 class CopyCase(unittest.TestCase):
@@ -503,6 +531,24 @@ class TestInCopy(CopyCase):
         self.assertFalse((self.tmp / "a" / f"{gone['id']}.html").exists())
         self.assertTrue((self.tmp / "a" / "index.html").exists())
         self.assertNotIn(gone["id"], (self.tmp / "sitemap.xml").read_text(encoding="utf-8"))
+
+    def test_home_static_idempotent(self):
+        """index.html：2回作っても同じ。特集が0件なら #tokushu は hidden のまま・リンクなし。新着は 12本。"""
+        shutil.copy(ROOT / "index.html", self.tmp / "index.html")
+        bp.build(self.tmp)
+        first = (self.tmp / "index.html").read_bytes()
+        self.assertEqual(bp.build(self.tmp)["written"], 0)
+        self.assertEqual((self.tmp / "index.html").read_bytes(), first)
+        self.assertNotIn(b"\r\n", first)
+        t = first.decode("utf-8")
+        self.assertRegex(t, r'<section class="tokushu" id="tokushu"[^>]*\bhidden>')
+        self.assertNotIn('href="/t/', t)
+        self.assertEqual(len(re.findall(r'<li class="static-link"><a href="/a/', t)), bp.HOME_FRESH)
+        put_sample(self.tmp)  # 特集を1件入れると hidden が外れ、リンクが入る
+        t = (self.tmp / "index.html").read_text(encoding="utf-8")
+        self.assertNotRegex(t, r'<section class="tokushu" id="tokushu"[^>]*\bhidden>')
+        self.assertIn(f'href="/t/{SAMPLE_SLUG}.html"', t)
+        self.assertEqual(bp.build(self.tmp)["written"], 0)
 
     def test_glossary_pages_optional(self):
         """data/glossary_pages.json（任意）があれば説明文と参考リンクを出す。無くても作れる。"""

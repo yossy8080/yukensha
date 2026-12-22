@@ -12,6 +12,8 @@
 - 要点画像（data/youten.json にあり a/img/<id>-youten.webp がある記事。tools/build_youten.py が作る）：記事のページの見出しの下・
   og:image・twitter:image・JSON-LD の image の先頭・sitemap.xml の <image:image>。無い記事は今までどおり
 - ministries.html・local.html の <!-- STATIC-LIST --> と pledges.html の <!-- STATIC-PLEDGES --> のあいだに、文字だけの一覧を入れる
+- index.html の <!-- STATIC-NEW -->（新着 12件）と <!-- STATIC-TOKUSHU -->（特集ぜんぶ）のあいだに、記事・特集へのリンクを入れる
+  （Google が JS を動かさなくても個別のページへのリンクが見えるように。home.js が描くときに中身を置きかえる）
 - 公開をやめた記事・記事の無くなった府省・県・用語・data/features.json から消えた特集のページは消す。index.html は消さない
 - 入力の JSON には書き込まない。確認ページ（tools/review_server.py）で公開・修正すると自動で呼ばれる
 - 書くのは中身が変わったファイルだけ（git の差分が出ないように）。build() は変わったページの URL も返す（IndexNow 用）
@@ -712,6 +714,57 @@ def static_ministries(groups) -> str:
             f'<small><a href="/m/">すべての府省</a></small></h2>\n  <ul class="ministry-list">{lis}\n  </ul>\n</section>')
 
 
+HOME_FRESH = 12  # トップの「新着ニュース」に静的に書き込む記事の数
+JST = dt.timezone(dt.timedelta(hours=9))
+
+
+def pick_fresh(items, ctx: Ctx, n=HOME_FRESH) -> list:
+    """home.js の pickFresh と同じ考え：いちばん新しい公開日（published_at の日本時間の日。無ければ date）の記事を先に、
+    足りなければ最近の記事で埋めて n 件（新しい順）。地方の記事は県が分かるものだけ。"""
+    rows = []
+    for it in items:
+        if ctx.is_local(it) and it.get("pref") not in ctx.pref:
+            continue
+        try:
+            t = dt.datetime.fromisoformat(str(it.get("published_at") or "").replace("Z", "+00:00"))
+            t = t if t.tzinfo else t.replace(tzinfo=JST)
+            ts, day = t.timestamp(), t.astimezone(JST).date().isoformat()
+        except ValueError:
+            day = str(it["date"])[:10]
+            try:
+                ts = dt.datetime.fromisoformat(day).replace(tzinfo=JST).timestamp()
+            except ValueError:
+                ts = 0.0
+        rows.append((it, ts, day))
+    top = max((r[2] for r in rows), default="")
+    picked = sorted((r for r in rows if r[2] == top), key=lambda r: -r[1])
+    picked += sorted((r for r in rows if r[2] != top), key=lambda r: (-r[1], r[0]["id"]))
+    picked = picked[:n]
+    picked.sort(key=lambda r: (str(r[0].get("date", "")), r[1]), reverse=True)
+    return [r[0] for r in picked]
+
+
+def static_home_new(fresh) -> str:
+    """index.html の <!-- STATIC-NEW --> のあいだ：新着の記事へのリンク（home.js が描くときに #new-list の中身ごと置きかえる）。"""
+    lis = "".join(f'\n      <li class="static-link"><a href="/a/{esc(it["id"])}.html">{esc(it.get("title"))}</a></li>' for it in fresh)
+    return f'    <ul class="fresh-grid" id="new-list">{lis}\n    </ul>'
+
+
+def static_home_tokushu(features) -> str:
+    """index.html の <!-- STATIC-TOKUSHU --> のあいだ：特集の欄（公開中の特集ぜんぶ・新しい順）。1件以上あれば hidden を外す。
+    home.js が描くときに #tokushu-list の中身を最大3件のカードに置きかえる。"""
+    lis = "".join(f'\n      <li class="static-link"><a href="/t/{esc(f["slug"])}.html">{esc(f.get("title"))}</a></li>' for f in features)
+    return f"""  <section class="tokushu" id="tokushu" aria-labelledby="tokushu-title"{"" if features else " hidden"}>
+    <header class="fresh-head reveal">
+      <p class="eyebrow">Feature</p>
+      <h2 class="fresh-title" id="tokushu-title">特集</h2>
+      <p class="fresh-meta">1つのテーマを、背景・これからの予定・よくある質問までまとめて解説</p>
+    </header>
+    <ul class="fresh-grid tokushu-grid" id="tokushu-list">{lis}{chr(10) + "    " if lis else ""}</ul>
+    <p class="fresh-more"><a class="ch-open" href="t/">特集をすべて見る <span aria-hidden="true">→</span></a></p>
+  </section>"""
+
+
 def static_prefs(by_pref, ctx: Ctx) -> str:
     """local.html に入れる、記事のある都道府県の一覧（地方ごと）。"""
     secs = []
@@ -1395,6 +1448,8 @@ def build(root) -> dict:
     o.write("t/index.html", t_index_page(features))
     o.inject("ministries.html", "STATIC-LIST", static_ministries(m_groups))
     o.inject("local.html", "STATIC-LIST", static_prefs(by_pref, ctx))
+    o.inject("index.html", "STATIC-NEW", static_home_new(pick_fresh(items, ctx)))
+    o.inject("index.html", "STATIC-TOKUSHU", static_home_tokushu(features))
     pledges = read_json(root / "data" / "pledges.json", None)
     if pledges is not None:
         o.inject("pledges.html", "STATIC-PLEDGES", static_pledges(pledges))

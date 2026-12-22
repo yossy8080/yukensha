@@ -313,7 +313,7 @@ def rebuild_youten() -> str:
 
 
 # build_pages.py が作る・書きかえるもの（公開・修正のときに一緒にコミットする）
-PAGE_PATHS = ("a", "m", "p", "g", "t", "feed.xml", "sitemap.xml", "llms.txt", "ministries.html", "local.html", "pledges.html")
+PAGE_PATHS = ("index.html", "a", "m", "p", "g", "t", "feed.xml", "sitemap.xml", "llms.txt", "ministries.html", "local.html", "pledges.html")
 SITE = "https://yukensha.com"
 
 
