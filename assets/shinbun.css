@@ -428,3 +428,9 @@ body.home footer { background: transparent; }
 
 /* スマホの地図：記事数の丸が県を隠すので出さない（数は下の一覧にある） */
 @media (max-width: 720px) { .lm-badge { display: none; } }
+
+/* 公約チェッカー：7文字の題字が画面より長くなり空白ができるので、PCでは小さくする */
+@media (min-width: 601px) {
+  .pledges .hero { min-height: 0; }
+  .pledges .hero-title { font-size: clamp(38px, 4.4vw, 52px); }
+}

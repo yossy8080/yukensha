@@ -1079,7 +1079,7 @@ def is_url(u) -> bool:
 
 
 def clean_features(raw) -> list:
-    """公開してよい形の特集だけ（slug がファイル名に使える・題名と published_at がある・重ならない）。published_at の新しい順。"""
+    """公開してよい形の特集だけ（slug がファイル名に使える・題名と published_at がある・重ならない）。最終更新（updated_at、無ければ published_at）の新しい順。"""
     out, seen = [], set()
     for f in raw if isinstance(raw, list) else []:
         if not isinstance(f, dict):
@@ -1091,7 +1091,7 @@ def clean_features(raw) -> list:
             continue
         seen.add(slug.lower())
         out.append(f)
-    out.sort(key=lambda f: (str(f["published_at"]), f["slug"]), reverse=True)
+    out.sort(key=lambda f: (updated_of(f), f["slug"]), reverse=True)
     return out
 
 
@@ -1239,7 +1239,7 @@ def t_index_page(features) -> str:
     body = f"""<div class="ap">
 {crumbs_nav(crumbs)}
 <h1 class="page-title">特集</h1>
-<p class="lead">1つのテーマについて、背景・これからの予定・よくある質問・関連する記事を1ページにまとめています（新しい順）。出典はすべて公式ページです。</p>
+<p class="lead">1つのテーマについて、背景・これからの予定・よくある質問・関連する記事を1ページにまとめています（更新の新しい順）。出典はすべて公式ページです。</p>
 {listing}
 <p class="ap-actions"><a class="ap-btn" href="/a/">すべての記事</a><a class="ap-btn" href="/g/">用語集</a></p>
 </div>"""
