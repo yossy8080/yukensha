@@ -107,7 +107,9 @@ function pickFresh(all) {
 }
 function freshHTML(it, i, srcMap, prefMap) {
   const local = !!it.pref;
-  const href = local ? `local.html?p=${encodeURIComponent(it.pref)}#a=${encodeURIComponent(it.id)}` : `#a=${encodeURIComponent(it.id)}`;
+  // 地方の記事は静的な記事ページ（a/<id>.html。build_pages.py が公開中の記事ぜんぶに作る）へ。local.html?p= は検索に出さない URL なのでリンクしない
+  const href = local ? (SAFE_SLUG.test(String(it.id)) ? `a/${encodeURIComponent(it.id)}.html` : `local.html?p=${encodeURIComponent(it.pref)}#a=${encodeURIComponent(it.id)}`)
+    : `#a=${encodeURIComponent(it.id)}`;
   const name = local ? `地方・${prefMap[it.pref]?.name || ""}` : srcMap[it.ministry]?.name || "";
   const p = Array.isArray(it.photos) && it.photos[0];
   const img = p && p.src && p.ok_license === true && p.ok_people === true
