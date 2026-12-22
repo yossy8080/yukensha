@@ -977,26 +977,41 @@ def assign_slugs(terms) -> dict:
 
 # ── 公約チェッカー（pledges.html）の文字だけの一覧：pledges.js と同じ言葉・同じ計算 ──
 
-STAGE_NAMES = ["動きなし", "国会で求めた", "具体案を出した", "決定に近づいた", "実現した"]  # pledges.js の STAGES の name
-MAX_STAGE = 4
+# 言葉と決まりは pledges.js の STATES / TERM_MARKS / LIMITS / PROPOSALS と同じにする
+PLEDGE_STATES = {100: "実現した", 50: "一部だけ実現", 25: "方向だけ進んだ", 0: "まだ"}
+TERM_MARKS = {"yes": "○ できた", "part": "△ 一部だけ", "no": "× まだ"}
+PLEDGE_LIMITS = {
+    "direction": "どこまでやれば達成かが書かれていない公約なので25点まで",
+    "decided": "選挙の前に決まっていた内容なので50点まで",
+    "keep": "「続ける」約束なので任期の終わりまでは50点まで",
+}
+PROPOSALS = {"bill": (100, "法案・修正案を国会に出した"), "paper": (50, "提言・要望を文書や会議で出した"), "none": (0, "質問・討論だけ、または記録なし")}
 
 
-def stage_of(p) -> int:
-    try:
-        v = float(p.get("stage") or 0)
-    except (TypeError, ValueError):
-        v = 0
-    if v != v:  # NaN
-        v = 0
-    if not math.isfinite(v):  # Infinity（JS の Math.round と同じく上限・下限に収める）
-        v = MAX_STAGE if v > 0 else 0
-    return max(0, min(MAX_STAGE, int(math.floor(v + 0.5))))  # JS の Math.round と同じ（0.5 は切り上げ）
+def pledge_terms(p) -> list:
+    return [t for t in p.get("terms") or [] if isinstance(t, dict) and t.get("met") in TERM_MARKS]
+
+
+def pledge_points(p) -> int:
+    """公約の点：yes も part もない = 0 ／ limit が direction = 25 ／ 条件がすべて yes で limit なし = 100 ／ それ以外 = 50（pledges.js の pledgePoints と同じ）。"""
+    ms = [t["met"] for t in pledge_terms(p)]
+    if not any(m != "no" for m in ms):
+        return 0
+    if (p.get("limit") or {}).get("kind") == "direction":
+        return 25
+    return 100 if all(m == "yes" for m in ms) and not p.get("limit") else 50
+
+
+def mean_pct(values) -> int:
+    return int(math.floor(sum(values) / len(values) + 0.5))  # JS の Math.round と同じ（0.5 は切り上げ）
 
 
 def theme_rate(ps):
-    if not ps:
-        return None
-    return int(math.floor(sum(stage_of(p) for p in ps) / len(ps) / MAX_STAGE * 100 + 0.5))
+    return mean_pct([pledge_points(p) for p in ps]) if ps else None
+
+
+def proposal_rate(ps):
+    return mean_pct([PROPOSALS.get(p.get("proposal"), PROPOSALS["none"])[0] for p in ps]) if ps else None
 
 
 def fmt_day(iso) -> str:
@@ -1008,8 +1023,12 @@ def ext_link(url, label) -> str:
     return f'<a href="{esc(url)}" target="_blank" rel="noopener">{label}</a>' if re.match(r"^https?://", str(url or "")) else label
 
 
+def pledge_src(src) -> str:
+    return f'（{ext_link(src.get("url"), esc(src.get("title")) + " ↗")}）' if isinstance(src, dict) else ""
+
+
 def static_pledges(data) -> str:
-    """pledges.html の <!-- STATIC-PLEDGES --> のあいだ：テーマ（h2）→ 党（h3）→ 公約の文・段階・今の状況・出典・行動の記録。"""
+    """pledges.html の <!-- STATIC-PLEDGES --> のあいだ：テーマ（h2）→ 党（h3）→ 公約の文・条件ごとの判定・今の状況・出典・行動の記録。"""
     if not isinstance(data, dict):
         return ""
     themes = [t for t in data.get("themes") or [] if isinstance(t, dict)]
@@ -1020,7 +1039,7 @@ def static_pledges(data) -> str:
             v = 0
         return v if v == v else 0
 
-    parties = sorted([p for p in data.get("parties") or [] if isinstance(p, dict)], key=lambda p: -seats(p))  # 議席の多い順
+    parties = sorted([p for p in data.get("parties") or [] if isinstance(p, dict)], key=lambda p: (p.get("side") != "与党", -seats(p)))  # 与党 → 野党、それぞれ議席の多い順
     el = data.get("election") or {}
     meta = f'対象：{ext_link(el.get("url"), esc(el.get("name") or ""))}' + (f'（{fmt_day(el["date"])}投開票）' if el.get("date") else "")
     if data.get("updated"):
@@ -1034,11 +1053,10 @@ def static_pledges(data) -> str:
                 continue
             items = []
             for pl in ps:
-                st, src = stage_of(pl), pl.get("src") or {}
+                pt, src = pledge_points(pl), pl.get("src") or {}
                 acts = sorted([a for a in pl.get("actions") or [] if isinstance(a, dict)], key=lambda a: str(a.get("date")))
                 tl = "".join(
                     f'<li><p class="pc-tl-head"><time datetime="{esc(a.get("date"))}">{fmt_day(a.get("date"))}</time><span class="pc-tl-type">{esc(a.get("type"))}</span>'
-                    + (f'<span class="pc-tl-stage">段階{esc(a["stage"])}</span>' if isinstance(a.get("stage"), (int, float)) and not isinstance(a.get("stage"), bool) else "")
                     + f'</p><p class="pc-tl-text">{esc(a.get("text"))}</p>'
                     + (f'<p class="source">出典：{ext_link(a["src"].get("url"), "「" + esc(a["src"].get("title")) + "」" + ("（" + esc(a["src"]["site"]) + "）" if a["src"].get("site") else "") + " ↗")}</p>'
                        if isinstance(a.get("src"), dict) else "") + "</li>" for a in acts)
@@ -1046,21 +1064,31 @@ def static_pledges(data) -> str:
                     f'<li class="sp-pledge"><p class="sp-text">{esc(pl.get("text"))}</p>'
                     + (f'<blockquote class="pc-quote">「{esc(pl["quote"])}」</blockquote>' if pl.get("quote") else "")
                     + f'<p class="source">公約の出典：{ext_link(src.get("url"), "「" + esc(src.get("title")) + "」" + esc(src.get("page") or "") + " ↗")}</p>'
-                    + f'<p class="pc-stage-now">段階 <b>{st}</b> / {MAX_STAGE}：{esc(STAGE_NAMES[st])}</p>'
+                    + f'<p class="pc-stage-now"><b>{pt}</b>点：{PLEDGE_STATES[pt]}</p>'
+                    + '<ul class="pc-terms">' + "".join(
+                        f'<li data-met="{x["met"]}"><span class="pc-term-mark">{TERM_MARKS[x["met"]]}</span><span class="pc-term-body"><span class="pc-term-text">{esc(x.get("text"))}</span>'
+                        f'<span class="pc-term-note">{esc(x.get("note"))}{pledge_src(x.get("src"))}</span></span></li>' for x in pledge_terms(pl)) + "</ul>"
+                    + (f'<p class="pc-limit"><b>{PLEDGE_LIMITS[lim["kind"]]}</b>：{esc(lim.get("note"))}{pledge_src(lim.get("src"))}</p>'
+                       if isinstance(lim := pl.get("limit"), dict) and lim.get("kind") in PLEDGE_LIMITS else "")
+                    + (f'<p class="pc-prop"><span>この党の提案</span>{PROPOSALS[pl["proposal"]][1]}（提案度 {PROPOSALS[pl["proposal"]][0]}点）</p>' if pl.get("proposal") in PROPOSALS else "")
                     + (f'<p class="pc-status"><span>今の状況</span>{esc(pl["status"])}</p>' if pl.get("status") else "")
                     + '<h4 class="pc-tl-title">行動の記録</h4>'
                     + (f'<ol class="pc-timeline">{tl}</ol>' if tl else '<p class="pc-empty">出典つきで確かめられた行動は、まだありません。</p>')
                     + "</li>")
             side = esc(p.get("side"))
             blocks.append(f'\n<section class="sp-party"><h3>{esc(p.get("name"))}<span class="sp-side">{side}</span></h3>'
-                          f'<p class="sp-score">このテーマの達成率 <b>{theme_rate(ps)}%</b>（公約{len(ps)}件の段階の平均 ÷ 4）</p>'
+                          f'<p class="sp-score">このテーマの達成率 <b>{theme_rate(ps)}%</b>（公約{len(ps)}件の点の平均）</p>'
                           f'<ol class="sp-list">{"".join(items)}</ol></section>')
         if blocks:
             secs.append(f'\n<section class="sp-theme"><h2>{esc(t.get("name"))}</h2>{"".join(blocks)}\n</section>')
+    totals = "".join(
+        f'<li>{esc(p.get("name"))}（{esc(p.get("side"))}）：達成率 <b>{theme_rate(ps)}%</b>' + ("" if p.get("side") == "与党" else f'・提案度 <b>{proposal_rate(ps)}%</b>') + "</li>"
+        for p in parties if (ps := [x for x in p.get("pledges") or [] if isinstance(x, dict)]))
     dummy = '<p class="pc-dummy-inline">ダミーデータです（実在の公約・行動ではありません）</p>' if data.get("_dummy") else ""
     return (f'<section class="pc-section static-pledges-wrap" aria-label="公約の一覧（文字だけ）">\n<details class="static-pledges">'
             f'<summary>公約の一覧（文字だけで見る）</summary>\n<div class="sp-body">\n<p class="sp-meta">{meta}</p>{dummy}'
-            '\n<p class="sp-note">上の画面と同じ内容を、テーマごと・党ごとに文字だけで並べています（衆議院の議席が多い順）。段階の決め方は「達成率の決め方」のとおりです。</p>'
+            '\n<p class="sp-note">上の画面と同じ内容を、テーマごと・党ごとに文字だけで並べています（与党・野党の順。それぞれ衆議院の議席が多い順）。点の決め方は「達成率の決め方」のとおりです。</p>'
+            f'<ul class="sp-totals">{totals}</ul>'
             f'{"".join(secs)}\n</div>\n</details>\n</section>')
 
 

@@ -1,6 +1,6 @@
 /* 有権者 — 公約チェッカー（pledges.html）の組み立てと演出（ES module）
    1. data/pledges.json から「政党の章」（3D の上に重なるカード）・テーマ×党の一覧・公約の詳細を作る
-   2. 達成率はここで stage（段階 0〜4）から計算する（データに数値は書かない。式は scorePledges）
+   2. 達成率・提案度はここで terms（条件ごとの判定）・limit・proposal から計算する（データに数値は書かない。式は pledgePoints / scorePledges / scoreProposals）
    3. 3D はトップと同じ仕組み（scene3d.js）。章＝政党。配色だけ PALETTES で変える（?v=a / b / c、既定 c（Royが11/9に選択））
    4. 公約の詳細は #p=<公約の id> で開くパネル（<dialog>）
    WebGL2 が使えない・動きを減らす設定のときは 3D なし（CSS の夜空と文字のエンブレム）で同じ内容を読める。 */
@@ -19,16 +19,26 @@ export const PARTY_MODEL = {
 };
 const DEFAULT_MODEL = "diet"; // 表にない党（あとで増えた党）
 
-/* ── 段階（仕様書の段階表） ── */
-export const STAGES = [
-  { name: "動きなし", ruling: "記録なし", opp: "記録なし" },
-  { name: "国会で求めた", ruling: "国会答弁・質問で公約を表明・推進した", opp: "国会質問・討論で公約の実現を求めた" },
-  { name: "具体案を出した", ruling: "政府・党が具体案を出した（税制改正大綱・法案の閣議決定・予算案）", opp: "法案（議員立法）の提出・具体的な提言や申し入れの文書・予算の修正案" },
-  { name: "決定に近づいた", ruling: "法案が国会で審議入り・一院を通過、制度の設計が決まった", opp: "与党・政府との合意文書、政府が検討を表明、法案が審議入り" },
-  { name: "実現した", ruling: "法律の成立・予算の成立・制度の開始", opp: "公約と同じ内容が法律・予算・制度として実現（だれの提案でもよい）" },
+/* ── 採点の言葉（2026-12-22 に「段階0〜4の平均」から変更。tools/build_pages.py と同じ） ── */
+export const STATES = [
+  { pt: 100, name: "実現した", rule: "約束の条件がすべて、法律・予算・制度・政府の決定として決まった" },
+  { pt: 50, name: "一部だけ実現", rule: "条件の一部だけ決まった、または選挙の前に決まっていた・「続ける」約束である" },
+  { pt: 25, name: "方向だけ進んだ", rule: "数字・期限・つくる（変える）法律や制度の名前がどれもない公約で、その方向のことが決まった" },
+  { pt: 0, name: "まだ", rule: "どの条件も決まっていない（質問した・法案を出した・審議中・検討中・否決は、すべてここ）" },
 ];
-const MAX_STAGE = 4;
-const ENGAGED_MIN = 2; // 取り組み度：段階2「具体案を出した」以上に届いた公約の割合（法案提出・提言など、議席数に関係なくどの党でもできること）
+export const TERM_MARKS = { yes: { mark: "○", name: "できた" }, part: { mark: "△", name: "一部だけ" }, no: { mark: "×", name: "まだ" } };
+export const LIMITS = {
+  direction: "どこまでやれば達成かが書かれていない公約なので25点まで",
+  decided: "選挙の前に決まっていた内容なので50点まで",
+  keep: "「続ける」約束なので任期の終わりまでは50点まで",
+};
+export const PROPOSALS = {
+  bill: { pt: 100, name: "法案・修正案を国会に出した" },
+  paper: { pt: 50, name: "提言・要望を文書や会議で出した" },
+  none: { pt: 0, name: "質問・討論だけ、または記録なし" },
+};
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const isRuling = (p) => p.side === "与党";
 
 /* ── 雰囲気の3案（3D の配色）。トップの濃紺の夜の海と「同じ世界の別の場所」に見える程度にとどめる ──
    中身は scene3d.js の palette（sea3d.js SEA_PALETTE / galaxy3d.js GALAXY_PALETTE / morph3d.js MORPH_PALETTE の一部を差し替え） */
@@ -85,28 +95,43 @@ export function variantOf(search) {
   return v && Object.prototype.hasOwnProperty.call(PALETTES, v) ? v : DEFAULT_VARIANT;
 }
 
-/* ── 達成率の計算（仕様書の式） ──
-   達成率 = 段階の平均 ÷ 4 × 100、取り組み度 = 段階 ENGAGED_MIN 以上の割合、実現度 = 段階 4 の割合（すべて %・四捨五入） */
-const stageOf = (p) => Math.max(0, Math.min(MAX_STAGE, Math.round(Number(p && p.stage) || 0)));
+/* ── 計算 ──
+   公約の点：yes も part もない = 0 ／ limit が direction = 25 ／ 条件がすべて yes で limit なし = 100 ／ それ以外 = 50
+   達成率 = 公約の点の平均。提案度 = 野党だけ、proposal の点の平均（どちらも %・四捨五入） */
+export function pledgePoints(p) {
+  const ts = ((p && p.terms) || []).filter((x) => x && own(TERM_MARKS, x.met));
+  if (!ts.some((x) => x.met !== "no")) return 0;
+  if (p.limit && p.limit.kind === "direction") return 25;
+  return ts.every((x) => x.met === "yes") && !p.limit ? 100 : 50;
+}
+const mean = (a) => Math.round(a.reduce((x, y) => x + y, 0) / a.length);
 export function scorePledges(list) {
   const ps = (list || []).filter(Boolean);
   if (!ps.length) return null;
-  const st = ps.map(stageOf);
-  const sum = st.reduce((a, b) => a + b, 0);
-  return {
-    n: ps.length,
-    rate: Math.round((sum / ps.length / MAX_STAGE) * 100),
-    engaged: Math.round((st.filter((s) => s >= ENGAGED_MIN).length / ps.length) * 100),
-    realized: Math.round((st.filter((s) => s >= MAX_STAGE).length / ps.length) * 100),
-    stages: st,
-  };
+  const pts = ps.map(pledgePoints);
+  const count = (v) => pts.filter((x) => x === v).length;
+  return { n: ps.length, rate: mean(pts), done: count(100), part: count(50) + count(25), none: count(0) };
 }
-// 党ごとの集計：{ all, themes: { テーマid: score|null } }
+export function scoreProposals(list) {
+  const ps = (list || []).filter(Boolean);
+  if (!ps.length) return null;
+  const ks = ps.map((p) => (own(PROPOSALS, p.proposal) ? p.proposal : "none"));
+  return { rate: mean(ks.map((k) => PROPOSALS[k].pt)), bill: ks.filter((k) => k === "bill").length, paper: ks.filter((k) => k === "paper").length };
+}
+// 党ごとの集計：{ all, themes: { テーマid: score|null }, proposal: 野党だけ（与党は null） }
 export function partyStats(party, themes) {
   const ps = party.pledges || [];
-  const out = { all: scorePledges(ps), themes: {} };
+  const out = { all: scorePledges(ps), themes: {}, proposal: isRuling(party) ? null : scoreProposals(ps) };
   for (const t of themes) out.themes[t.id] = scorePledges(ps.filter((p) => p.theme === t.id));
   return out;
+}
+// 与党 → 野党の順。それぞれの中は議席の多い順（与党と野党は立場が違うので、混ぜて並べない）
+export function groupParties(parties) {
+  const s = (parties || []).slice().sort((a, b) => (b.seats_shugiin || 0) - (a.seats_shugiin || 0));
+  return [
+    { id: "ruling", name: "与党", note: "政府を動かせる立場なので、結果（達成率）だけで見ます。", parties: s.filter(isRuling) },
+    { id: "opp", name: "野党", note: "自分たちだけでは法律を通せない立場なので、達成率のほかに、案を出したか（提案度）も見ます。", parties: s.filter((p) => !isRuling(p)) },
+  ].filter((g) => g.parties.length);
 }
 
 /* ── ここから画面 ── */
@@ -115,7 +140,7 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const pad2 = (n) => String(n).padStart(2, "0");
 const esc = (s) => Y.esc(s);
 const ext = (url, label) => /^https?:\/\//.test(url || "") ? `<a href="${esc(url)}" target="_blank" rel="noopener">${label}</a>` : label;
-const pctOr = (s, key) => (s ? `${s[key]}%` : "—");
+const countText = (s) => (s ? `実現${s.done}・一部${s.part}・まだ${s.none}` : "—");
 const pct = (s) => (s ? `${s.rate}%` : "—");
 
 // 数値の横の棒（色だけで伝えないよう、数値の文字を必ず並べる。棒そのものは読み上げない）
@@ -151,14 +176,13 @@ function chapterHTML(p, i, n, st, themes) {
     <div class="ch-text">
       <div class="ch-card pc-card reveal">
         <p class="ch-no"><b>${pad2(i + 1)}</b> / ${pad2(n)}</p>
-        <h3 class="ch-name" id="party-${id}-title">${esc(p.name)}</h3>
+        <h4 class="ch-name" id="party-${id}-title">${esc(p.name)}</h4>
         <p class="pc-meta">${sideBadge(p)}<span>衆議院 ${esc(p.seats_shugiin)}議席</span>${p.side_note ? `<span class="pc-note">${esc(p.side_note)}</span>` : ""}</p>
-        <dl class="pc-scores">
-          <div class="pc-score-main"><dt>全体の達成率</dt><dd>${pct(a)}</dd></div>
-          <div><dt>取り組み度</dt><dd>${pctOr(a, "engaged")}</dd></div>
-          <div><dt>実現度</dt><dd>${pctOr(a, "realized")}</dd></div>
+        <dl class="pc-scores${st.proposal ? "" : " pc-scores-one"}">
+          <div class="pc-score-main"><dt>達成率</dt><dd>${pct(a)}</dd></div>
+          ${st.proposal ? `<div><dt>提案度</dt><dd>${pct(st.proposal)}</dd></div>` : ""}
         </dl>
-        <p class="pc-count">公約 ${a ? a.n : 0}件をもとに計算</p>
+        <p class="pc-count">公約${a ? a.n : 0}件：${countText(a)}${st.proposal ? `<br>案を出した公約：法案・修正案${st.proposal.bill}件、提言・要望${st.proposal.paper}件` : ""}</p>
         <ul class="pc-themes" aria-label="テーマごとの達成率">${rows}</ul>
         <p class="pc-man">${p.manifesto ? `公約の出典：${ext(p.manifesto.url, `「${esc(p.manifesto.title)}」 ↗`)}` : ""}</p>
       </div>
@@ -171,49 +195,54 @@ function cellLink(p, t, s) {
   const first = (p.pledges || []).find((x) => x.theme === t.id);
   if (!first || !s) return `<span class="pc-cell pc-cell-none">公約なし</span>`;
   return `<a class="pc-cell" href="#p=${encodeURIComponent(first.id)}" aria-label="${esc(p.name)}・${esc(t.name)}：達成率 ${s.rate}%、公約${s.n}件。詳細をひらく">
-    <span class="pc-pct">${s.rate}%</span>${bar(s.rate)}<span class="pc-n">公約${s.n}件・段階 ${s.stages.join("・")}</span></a>`;
+    <span class="pc-pct">${s.rate}%</span>${bar(s.rate)}<span class="pc-n">${countText(s)}</span></a>`;
 }
-function compareHTML(parties, stats, themes) {
-  const head = parties.map((p) => `<th scope="col"><span class="pc-th-name">${esc(p.short || p.name)}</span>${sideBadge(p)}</th>`).join("");
-  const body = themes.map((t) => `<tr><th scope="row">${esc(t.name)}</th>${parties.map((p) => `<td>${cellLink(p, t, stats[p.id].themes[t.id])}</td>`).join("")}</tr>`).join("");
-  const all = parties.map((p) => {
-    const a = stats[p.id].all;
-    return `<td><span class="pc-total">${pct(a)}</span><span class="pc-sub">取り組み度 ${pctOr(a, "engaged")}<br>実現度 ${pctOr(a, "realized")}</span></td>`;
+function compareHTML(groups, stats, themes) {
+  const parties = groups.flatMap((g) => g.parties);
+  const edge = (p) => (groups.length > 1 && groups[1].parties[0] === p ? ' class="pc-edge"' : "");
+  const top = groups.map((g, i) => `<th scope="colgroup" colspan="${g.parties.length}"${i ? ' class="pc-edge"' : ""}>${g.name}</th>`).join("");
+  const head = parties.map((p) => `<th scope="col"${edge(p)}><span class="pc-th-name">${esc(p.short || p.name)}</span></th>`).join("");
+  const body = themes.map((t) => `<tr><th scope="row">${esc(t.name)}</th>${parties.map((p) => `<td${edge(p)}>${cellLink(p, t, stats[p.id].themes[t.id])}</td>`).join("")}</tr>`).join("");
+  const all = parties.map((p) => `<td${edge(p)}><span class="pc-total">${pct(stats[p.id].all)}</span><span class="pc-sub">${countText(stats[p.id].all)}</span></td>`).join("");
+  const prop = parties.map((p) => {
+    const s = stats[p.id].proposal;
+    return `<td${edge(p)}>${s ? `<span class="pc-total">${pct(s)}</span><span class="pc-sub">法案${s.bill}・提言${s.paper}</span>` : `<span class="pc-sub">与党は結果だけで見る</span>`}</td>`;
   }).join("");
   const table = `<div class="pc-table-wrap"><table class="pc-table">
     <caption class="pc-vh">テーマ×党の達成率。セルを押すと、その党・テーマの公約の詳細がひらきます。</caption>
-    <thead><tr><th scope="col">テーマ</th>${head}</tr></thead>
+    <thead><tr><td></td>${top}</tr><tr><th scope="col">テーマ</th>${head}</tr></thead>
     <tbody>${body}</tbody>
-    <tfoot><tr><th scope="row">全体</th>${all}</tr></tfoot>
+    <tfoot><tr><th scope="row">達成率（全体）</th>${all}</tr><tr><th scope="row">提案度</th>${prop}</tr></tfoot>
   </table></div>`;
-  const stack = parties.map((p) => {
+  const stack = groups.map((g) => `<h3 class="pc-stack-group">${g.name}</h3>` + g.parties.map((p) => {
     const st = stats[p.id], a = st.all;
     const rows = themes.map((t) => `<li><span class="pc-stack-t">${esc(t.name)}</span>${cellLink(p, t, st.themes[t.id])}</li>`).join("");
     return `<section class="pc-stack-party" aria-labelledby="stack-${esc(p.id)}">
-      <h3 id="stack-${esc(p.id)}">${esc(p.name)} ${sideBadge(p)}</h3>
-      <p class="pc-stack-all">全体 <b>${pct(a)}</b> ・取り組み度 ${pctOr(a, "engaged")} ・実現度 ${pctOr(a, "realized")}</p>
+      <h4 id="stack-${esc(p.id)}">${esc(p.name)}</h4>
+      <p class="pc-stack-all">達成率 <b>${pct(a)}</b>（${countText(a)}）${st.proposal ? `<br>提案度 <b>${pct(st.proposal)}</b>（法案${st.proposal.bill}・提言${st.proposal.paper}）` : ""}</p>
       <ul>${rows}</ul></section>`;
-  }).join("");
+  }).join("")).join("");
   return table + `<div class="pc-stack">${stack}</div>`;
 }
 
-/* 段階のステップ表示（0〜4。今の段階に「現在」の文字をつける＝色だけに頼らない） */
-function stepsHTML(stage) {
-  const items = STAGES.map((s, k) => {
-    const cls = k < stage ? "is-done" : k === stage ? "is-now" : "";
-    const mark = k < stage ? "済" : k === stage ? "現在" : "";
-    return `<li class="${cls}"${k === stage ? ` aria-current="step"` : ""}><span class="pc-step-n">${k}</span><span class="pc-step-name">${esc(s.name)}</span>${mark ? `<span class="pc-step-mark">${mark}</span>` : ""}</li>`;
+/* 条件ごとの判定（記号＋文字。色だけに頼らない） */
+function termsHTML(pl) {
+  const pt = pledgePoints(pl), state = STATES.find((s) => s.pt === pt);
+  const items = (pl.terms || []).filter((x) => x && own(TERM_MARKS, x.met)).map((x) => {
+    const m = TERM_MARKS[x.met];
+    return `<li data-met="${x.met}"><span class="pc-term-mark"><b aria-hidden="true">${m.mark}</b>${m.name}</span><span class="pc-term-body"><span class="pc-term-text">${esc(x.text)}</span><span class="pc-term-note">${esc(x.note)}${x.src ? `（${ext(x.src.url, `${esc(x.src.title)} ↗`)}）` : ""}</span></span></li>`;
   }).join("");
-  return `<p class="pc-stage-now">段階 <b>${stage}</b> / ${MAX_STAGE}：${esc(STAGES[stage].name)}</p><ol class="pc-steps" aria-label="段階（0〜4）">${items}</ol>`;
+  const lim = pl.limit && own(LIMITS, pl.limit.kind) ? `<p class="pc-limit"><b>${LIMITS[pl.limit.kind]}</b>：${esc(pl.limit.note)}${pl.limit.src ? `（${ext(pl.limit.src.url, `${esc(pl.limit.src.title)} ↗`)}）` : ""}</p>` : "";
+  const prop = own(PROPOSALS, pl.proposal) ? `<p class="pc-prop"><span>この党の提案</span>${PROPOSALS[pl.proposal].name}（提案度 ${PROPOSALS[pl.proposal].pt}点）</p>` : "";
+  return `<p class="pc-stage-now"><b>${pt}</b>点：${state.name}</p><ul class="pc-terms" aria-label="約束の条件ごとの判定">${items}</ul>${lim}${prop}`;
 }
 
 function pledgeHTML(pl, selected) {
-  const stage = stageOf(pl);
   const src = pl.src || {};
   const acts = (pl.actions || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const timeline = acts.length ? `<ol class="pc-timeline">${acts.map((a) => `
       <li>
-        <p class="pc-tl-head"><time datetime="${esc(a.date)}">${fmtDay(a.date)}</time><span class="pc-tl-type">${esc(a.type)}</span>${Number.isFinite(Number(a.stage)) ? `<span class="pc-tl-stage">段階${esc(a.stage)}</span>` : ""}</p>
+        <p class="pc-tl-head"><time datetime="${esc(a.date)}">${fmtDay(a.date)}</time><span class="pc-tl-type">${esc(a.type)}</span></p>
         <p class="pc-tl-text">${esc(a.text)}</p>
         ${a.src ? `<p class="source">出典：${ext(a.src.url, `「${esc(a.src.title)}」${a.src.site ? `（${esc(a.src.site)}）` : ""} ↗`)}</p>` : ""}
       </li>`).join("")}</ol>` : `<p class="pc-empty">出典つきで確かめられた行動は、まだありません。</p>`;
@@ -222,7 +251,7 @@ function pledgeHTML(pl, selected) {
       <h3 class="pc-pledge-title">${esc(pl.text)}</h3>
       ${pl.quote ? `<blockquote class="pc-quote">「${esc(pl.quote)}」</blockquote>` : ""}
       <p class="source">公約の出典：${ext(src.url, `「${esc(src.title)}」${src.page ? `${esc(src.page)}` : ""} ↗`)}</p>
-      ${stepsHTML(stage)}
+      ${termsHTML(pl)}
       ${pl.status ? `<p class="pc-status"><span>今の状況</span>${esc(pl.status)}</p>` : ""}
       <h4 class="pc-tl-title">行動の記録</h4>
       ${timeline}
@@ -251,7 +280,7 @@ function setupDetail(data, onToggle) {
     body.innerHTML = `
       <p class="pc-d-kicker">${esc(party.name)} ${sideBadge(party)}<span>・</span>${esc(themeName[pledge.theme] || pledge.theme)}</p>
       <h2 class="pc-d-title" id="pc-detail-title">${esc(party.short || party.name)}の「${esc(themeName[pledge.theme] || "")}」の公約</h2>
-      <p class="pc-d-score">このテーマの達成率 <b>${pct(s)}</b>（公約${s ? s.n : 0}件の段階の平均 ÷ 4）</p>
+      <p class="pc-d-score">このテーマの達成率 <b>${pct(s)}</b>（公約${s ? s.n : 0}件の点の平均）</p>
       ${data._dummy ? `<p class="pc-dummy-inline">ダミーデータです（実在の公約・行動ではありません）</p>` : ""}
       ${group.map((x) => pledgeHTML(x, x.id === id && group.length > 1)).join("")}`;
     if (!dlg.open) {
@@ -314,7 +343,8 @@ async function main() {
 
   const data = await Y.load("data/pledges.json");
   const themes = data.themes || [];
-  const parties = (data.parties || []).slice().sort((a, b) => (b.seats_shugiin || 0) - (a.seats_shugiin || 0)); // 議席の多い順
+  const groups = groupParties(data.parties);
+  const parties = groups.flatMap((g) => g.parties);
   const stats = Object.fromEntries(parties.map((p) => [p.id, partyStats(p, themes)]));
 
   // 対象の選挙・更新日
@@ -332,14 +362,14 @@ async function main() {
   // 党の章
   $("#parties-meta").textContent = `${parties.length}党 · ${themes.length}テーマ · 公約${parties.reduce((n, p) => n + (p.pledges || []).length, 0)}件`;
   const box = $("#chapters");
-  box.innerHTML = parties.map((p, i) => chapterHTML(p, i, parties.length, stats[p.id], themes)).join("");
+  box.innerHTML = groups.map((g) => `<div class="pc-group" id="group-${g.id}"><h3 class="pc-group-title">${g.name}</h3><p class="pc-group-note">${g.note}</p><div class="chapters">${g.parties.map((p) => chapterHTML(p, parties.indexOf(p), parties.length, stats[p.id], themes)).join("")}</div></div>`).join("");
   const chapterEls = [...box.querySelectorAll(".chapter")];
 
   // 一覧・比較
-  $("#compare-body").innerHTML = compareHTML(parties, stats, themes);
+  $("#compare-body").innerHTML = compareHTML(groups, stats, themes);
 
-  // 達成率の決め方（段階表）
-  $("#method-stages").innerHTML = STAGES.map((s, k) => `<tr><th scope="row"><span class="pc-step-n">${k}</span></th><td data-label="名前"><b>${esc(s.name)}</b></td><td data-label="与党の例">${esc(s.ruling)}</td><td data-label="野党の例">${esc(s.opp)}</td></tr>`).join("");
+  // 達成率の決め方（点の表）
+  $("#method-stages").innerHTML = STATES.map((s) => `<tr><th scope="row">${s.pt}点</th><td><b>${s.name}</b></td><td>${s.rule}</td></tr>`).join("");
 
   let scene = null;
   setupDetail(data, (open) => { if (scene) scene.setPaused(open); });

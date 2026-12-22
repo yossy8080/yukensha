@@ -261,10 +261,48 @@ class TestBuiltSite(unittest.TestCase):
         for party in data["parties"]:
             for pl in party["pledges"]:
                 self.assertIn(html.escape(pl["text"]), pt, pl["id"])
+                for x in pl["terms"]:
+                    self.assertIn(html.escape(x["text"]), pt, pl["id"])
         # 決まった印のあいだだけを書きかえている（印は1つずつ）
         for t, name in ((mt, "STATIC-LIST"), (lt, "STATIC-LIST"), (pt, "STATIC-PLEDGES")):
             self.assertEqual(t.count(f"<!-- {name}:BEGIN -->"), 1)
             self.assertEqual(t.count(f"<!-- {name}:END -->"), 1)
+
+    def test_pledge_points(self):
+        """公約の点：すべて○で100、一部だけ・選挙前に決定・「続ける」は50、方向だけの公約は25、審議中や否決（×だけ）は0。"""
+        def p(*met, **kw):
+            return {"terms": [{"text": "x", "met": m} for m in met], **kw}
+        self.assertEqual(bp.pledge_points(p("yes", "yes")), 100)
+        self.assertEqual(bp.pledge_points(p("yes", "no")), 50)
+        self.assertEqual(bp.pledge_points(p("part")), 50)
+        self.assertEqual(bp.pledge_points(p("yes", limit={"kind": "direction"})), 25)
+        self.assertEqual(bp.pledge_points(p("no", limit={"kind": "direction"})), 0)
+        self.assertEqual(bp.pledge_points(p("yes", limit={"kind": "keep"})), 50)
+        self.assertEqual(bp.pledge_points(p("no", limit={"kind": "decided"})), 0)
+        self.assertEqual(bp.pledge_points({}), 0)
+        self.assertEqual(bp.theme_rate([p("yes"), p("no")]), 50)
+        self.assertEqual(bp.theme_rate([p("part"), p("no")]), 25)
+
+    def test_pledge_data(self):
+        """公約データの形：条件と理由がある、上限には根拠、提案度は野党だけ、法案の100点には法案・修正の記録がある。"""
+        data = json.loads((ROOT / "data" / "pledges.json").read_text(encoding="utf-8"))
+        for party in data["parties"]:
+            for pl in party["pledges"]:
+                self.assertTrue(pl["terms"], pl["id"])
+                self.assertNotIn("stage", pl, pl["id"])
+                for x in pl["terms"]:
+                    self.assertIn(x["met"], bp.TERM_MARKS, pl["id"])
+                    self.assertTrue(x["text"] and x["note"], pl["id"])
+                if "limit" in pl:
+                    self.assertIn(pl["limit"]["kind"], bp.PLEDGE_LIMITS, pl["id"])
+                    self.assertTrue(pl["limit"]["note"], pl["id"])
+                    if pl["limit"]["kind"] == "decided":
+                        self.assertTrue(pl["limit"]["src"]["url"].startswith("https://"), pl["id"])
+                self.assertEqual("proposal" in pl, party["side"] == "野党", pl["id"])
+                if pl.get("proposal") == "bill":
+                    self.assertTrue(any(re.search("法案|修正案|改正案", a["text"]) for a in pl["actions"]), pl["id"])
+                for a in pl["actions"]:
+                    self.assertTrue(a["src"]["url"].startswith("https://"), pl["id"])
 
     def test_article_sections(self):
         """記事のページ：背景の問いは h2、関連する記事は4件（自分は入らない）、用語のリンク。"""

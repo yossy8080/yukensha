@@ -57,7 +57,7 @@ html[data-v="c"] .night {
 .pledges .emblem-hit { cursor: default; }
 .pledges .ch-no b { color: var(--pc-accent); }
 .pc-card .ch-name { font-size: clamp(32px, 3.6vw, 54px); letter-spacing: .1em; margin-bottom: 8px; }
-.pc-meta { margin: 0 0 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 16px; color: #c4cfdc; }
+.pc-meta { margin: 0 0 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 16px; color: var(--sub); }
 .pc-note { width: 100%; font-size: 13px; color: var(--sub); }
 /* 与党/野党の印：文字で書き、枠の形（実線・点線）でも見分けられるようにする */
 .pc-side {
@@ -67,7 +67,8 @@ html[data-v="c"] .night {
 .pc-side[data-side="ruling"] { border: 1.5px solid var(--pc-accent); background: var(--pc-accent-soft); }
 .pc-side[data-side="opp"] { border: 1.5px dashed rgba(214, 236, 255, .6); }
 
-.pc-scores { margin: 0; display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; }
+.pc-scores { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pc-scores.pc-scores-one { grid-template-columns: 1fr; }
 .pc-scores > div { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--pc-line); background: rgba(4, 8, 15, .4); }
 .pc-scores dt { font-size: 13px; color: var(--sub); }
 .pc-scores dd { margin: 0; font-family: var(--serif); font-weight: 800; font-size: 26px; line-height: 1.3; font-variant-numeric: tabular-nums; }
@@ -87,6 +88,13 @@ html[data-v="c"] .night {
 .pc-man { margin: 0; font-size: 13px; color: var(--sub); }
 .pc-man a { color: var(--text); }
 
+/* 与党・野党のまとまり */
+.pc-group { max-width: 1280px; margin: 0 auto 40px; }
+.pc-group-title { margin: 0; font-family: var(--serif); font-size: 24px; }
+.pc-group-note { margin: 4px 0 14px; font-size: 14px; color: var(--sub); }
+.pc-stack-group { margin: 22px 0 8px; font-family: var(--serif); font-size: 20px; }
+.pc-table .pc-edge { border-left: 2px solid var(--pc-line); padding-left: 12px; }
+
 /* 棒（いつも数値の文字と並べる） */
 .pc-bar { position: relative; display: block; height: 8px; border-radius: 999px; background: rgba(214, 236, 255, .12); overflow: hidden; }
 .pc-bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--pc-accent); }
@@ -95,10 +103,9 @@ html[data-v="c"] .night {
 .pc-section { position: relative; max-width: 1200px; margin: 0 auto; padding: 14vh 20px 6vh; }
 .pc-head {
   text-align: center; max-width: 760px; margin: 0 auto 24px; padding: 22px 24px;
-  border-radius: 18px; background: rgba(5, 9, 17, .62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 .pc-title { margin: 0; font-family: var(--serif); font-weight: 800; font-size: clamp(30px, 4.4vw, 54px); letter-spacing: .14em; line-height: 1.3; }
-.pc-lead { margin: 14px auto 0; color: #c4cfdc; font-size: 15px; max-width: 40em; }
+.pc-lead { margin: 14px auto 0; color: var(--sub); font-size: 15px; max-width: 40em; }
 .pc-vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .pc-table-wrap { border-radius: 18px; border: 1px solid var(--pc-line); background: var(--pc-panel); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); padding: 8px 12px; }
@@ -108,7 +115,7 @@ html[data-v="c"] .night {
 .pc-table thead th:first-child, .pc-table tbody th, .pc-table tfoot th { width: 9.5em; text-align: left; font-size: 15px; }
 .pc-th-name { display: block; font-family: var(--serif); font-size: 19px; margin-bottom: 4px; }
 .pc-table tbody tr:last-child th, .pc-table tbody tr:last-child td { border-bottom: 2px solid rgba(214, 236, 255, .25); }
-.pc-table tfoot th, .pc-table tfoot td { border-bottom: 0; }
+.pc-table tfoot tr:last-child th, .pc-table tfoot tr:last-child td { border-bottom: 0; }
 .pc-cell { display: grid; gap: 4px; padding: 8px 10px; min-height: 48px; border-radius: 10px; text-decoration: none; color: var(--text); }
 a.pc-cell:hover { background: rgba(214, 236, 255, .07); color: var(--text); }
 a.pc-cell:hover .pc-pct { text-decoration: underline; }
@@ -121,8 +128,8 @@ a.pc-cell:hover .pc-pct { text-decoration: underline; }
 /* スマホ：党ごとの縦積み（横スクロールの表にしない） */
 .pc-stack { display: none; }
 .pc-stack-party { margin: 0 0 16px; padding: 16px; border-radius: 16px; border: 1px solid var(--pc-line); background: var(--pc-panel); }
-.pc-stack-party h3 { margin: 0 0 4px; font-family: var(--serif); font-size: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.pc-stack-all { margin: 0 0 8px; font-size: 14px; color: #c4cfdc; }
+.pc-stack-party h4 { margin: 0 0 4px; font-family: var(--serif); font-size: 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.pc-stack-all { margin: 0 0 8px; font-size: 14px; color: var(--sub); }
 .pc-stack-all b { color: var(--pc-accent); font-size: 18px; }
 .pc-stack-party ul { list-style: none; margin: 0; padding: 0; }
 .pc-stack-party li { display: grid; grid-template-columns: 7.2em minmax(0, 1fr); align-items: center; gap: 6px; border-top: 1px solid var(--pc-line); }
@@ -161,9 +168,9 @@ html.pc-detail-open { overflow: hidden; } /* パネルを開いている間は�
 }
 .pc-close:hover { border-color: var(--glow); }
 .pc-dialog-body { overflow-y: auto; padding: 0 28px 28px; overscroll-behavior: contain; }
-.pc-d-kicker { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; color: #c4cfdc; }
+.pc-d-kicker { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; color: var(--sub); }
 .pc-d-title { margin: 6px 0 4px; font-family: var(--serif); font-weight: 800; font-size: clamp(22px, 3vw, 30px); line-height: 1.45; }
-.pc-d-score { margin: 0 0 12px; font-size: 14px; color: #c4cfdc; }
+.pc-d-score { margin: 0 0 12px; font-size: 14px; color: var(--sub); }
 .pc-d-score b { color: var(--pc-accent); font-size: 18px; }
 .pc-dummy-inline { margin: 0 0 12px; padding: 6px 12px; border: 1px dashed var(--pc-accent); border-radius: 8px; font-size: 13px; }
 .pc-pledge { margin: 16px 0 0; padding: 18px 20px; border-radius: 14px; border: 1px solid var(--pc-line); background: rgba(214, 236, 255, .03); scroll-margin-top: 8px; }
@@ -172,17 +179,16 @@ html.pc-detail-open { overflow: hidden; } /* パネルを開いている間は�
 .pc-quote { margin: 0 0 8px; padding: 2px 0 2px 14px; border-left: 2px solid var(--pc-accent); font-family: var(--serif); font-size: 16px; line-height: 1.7; }
 .pc-stage-now { margin: 14px 0 8px; font-size: 15px; }
 .pc-stage-now b { font-size: 20px; color: var(--pc-accent); }
-.pc-steps { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.pc-steps li {
-  position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 4px; text-align: center;
-  border-radius: 10px; border: 1px dashed rgba(214, 236, 255, .2); color: var(--sub); font-size: 12px; line-height: 1.4;
-}
-.pc-steps li.is-done { border-style: solid; border-color: rgba(214, 236, 255, .3); color: #c4cfdc; }
-.pc-steps li.is-now { border: 2px solid var(--pc-accent); background: var(--pc-accent-soft); color: var(--text); font-weight: 700; }
-.pc-steps .pc-step-n { width: 24px; height: 24px; font-size: 12px; border-color: rgba(214, 236, 255, .35); }
-.pc-steps li.is-done .pc-step-n { background: rgba(214, 236, 255, .14); }
-.pc-steps li.is-now .pc-step-n { background: var(--pc-accent); color: #04080f; border-color: var(--pc-accent); }
-.pc-step-mark { font-size: 11px; letter-spacing: .06em; }
+.pc-terms { list-style: none; margin: 0 0 12px; padding: 0; border-top: 1px solid var(--pc-line); }
+.pc-terms li { display: grid; grid-template-columns: 6.4em minmax(0, 1fr); gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--pc-line); }
+.pc-term-mark { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.pc-term-mark b { display: inline-block; width: 1.5em; font-size: 17px; }
+.pc-terms li[data-met="no"] .pc-term-mark { color: var(--sub); }
+.pc-term-text { display: block; font-weight: 700; font-size: 15px; line-height: 1.6; }
+.pc-term-note { display: block; font-size: 14px; color: var(--sub); line-height: 1.7; }
+.pc-limit { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--pc-accent); background: var(--pc-accent-soft); font-size: 14px; line-height: 1.7; }
+.pc-prop { margin: 0 0 12px; font-size: 14px; }
+.pc-prop span { display: inline-block; margin-right: 8px; font-size: 13px; font-weight: 700; }
 .pc-status { margin: 0 0 12px; font-size: 15px; }
 .pc-status span { display: inline-block; margin-right: 8px; font-size: 13px; font-weight: 700; color: var(--pc-accent); }
 .pc-tl-title { margin: 14px 0 6px; font-size: 14px; letter-spacing: .08em; color: var(--sub); }
@@ -191,14 +197,11 @@ html.pc-detail-open { overflow: hidden; } /* パネルを開いている間は�
 .pc-timeline li::before { content: ""; position: absolute; left: -23px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--pc-accent); }
 .pc-tl-head { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 13px; color: var(--sub); }
 .pc-tl-type { color: var(--text); font-weight: 700; }
-.pc-tl-stage { padding: 0 6px; border: 1px solid rgba(214, 236, 255, .3); border-radius: 6px; }
 .pc-tl-text { margin: 2px 0; font-size: 15px; }
 .pc-empty { margin: 0; font-size: 14px; color: var(--sub); }
 
 /* ── タブレットくらいの幅：カードが細くなるので数字を小さく ── */
 @media (min-width: 721px) and (max-width: 1100px) {
-  .pc-scores { grid-template-columns: 1fr 1fr; }
-  .pc-scores .pc-score-main { grid-column: 1 / -1; }
   .pc-themes a, .pc-row-none { grid-template-columns: 7.4em minmax(0, 1fr) 3.2em; gap: 8px; font-size: 15px; }
 }
 
@@ -211,8 +214,7 @@ html.pc-detail-open { overflow: hidden; } /* パネルを開いている間は�
   .pc-br { display: none; }
   .pledges .hero-title { font-size: clamp(34px, 10.5vw, 60px); letter-spacing: .08em; text-indent: .08em; }
   .pc-card .ch-name { font-size: clamp(26px, 8vw, 36px); letter-spacing: .06em; }
-  .pc-scores { grid-template-columns: 1fr 1fr; gap: 8px; }
-  .pc-scores .pc-score-main { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; }
+  .pc-scores { gap: 8px; }
   .pc-scores dd { font-size: 22px; }
   .pc-scores .pc-score-main dd { font-size: 30px; }
   .pc-themes a, .pc-row-none { grid-template-columns: 7.4em minmax(0, 1fr) 3em; gap: 8px; font-size: 15px; }
@@ -228,8 +230,7 @@ html.pc-detail-open { overflow: hidden; } /* パネルを開いている間は�
   .pc-dialog { width: 100vw; max-width: 100vw; max-height: 92vh; max-height: 92dvh; margin: auto 0 0; border-radius: 18px 18px 0 0; }
   .pc-dialog-body { padding: 0 16px 24px; }
   .pc-pledge { padding: 14px; }
-  .pc-steps { gap: 4px; }
-  .pc-steps li { padding: 6px 2px; font-size: 11px; }
+  .pc-terms li { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .pc-dialog[open] { animation: pc-in .25s ease-out; }
