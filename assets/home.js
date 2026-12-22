@@ -10,6 +10,7 @@
 
 /* global Y */
 import { initHall } from "./hall.js";
+import { ministryIcon } from "./ministry-icons.js";
 
 /* 2026-12：記事は1件ずつのページ（a/<id>.html）、府省の記事は一覧ページ（m/<id>.html）で読む。
    前のカードの輪のビューへのリンク（#a=… / #m=…）は、そのページへ移す */
@@ -77,7 +78,7 @@ function chapterHTML(s, i, n, items) {
     <div class="ch-visual">
       <div class="ch-anchor">
         <a class="emblem-hit" href="m/${id}.html" aria-label="${Y.esc(s.name)}の記事一覧">
-          <span class="emblem-fallback" aria-hidden="true"><span>${Y.esc(s.emblem || s.name.slice(0, 1))}</span></span>
+          <span class="emblem-fallback" aria-hidden="true">${ministryIcon(s.model) || `<span>${Y.esc(s.emblem || s.name.slice(0, 1))}</span>`}</span>
         </a>
       </div>
     </div>
