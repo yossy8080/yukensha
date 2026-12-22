@@ -118,13 +118,15 @@ function pickFresh(all) {
 const tsOf = (it) => { const t = Date.parse(it.published_at || ""); return Number.isNaN(t) ? Date.parse(it.date + "T00:00:00+09:00") || 0 : t; };
 const V = window.YV || { prev: 0, isRead: () => false, paint: () => {} }; // visit.js（前回の訪問・読んだ記事）
 
+let YOUTEN = {};
 function freshHTML(it, i, srcMap, prefMap, isNew) {
   const local = !!it.pref;
   const href = `a/${encodeURIComponent(it.id)}.html`; // 国も地方も、記事は1件ずつのページで読む
   const name = local ? `地方・${prefMap[it.pref]?.name || ""}` : srcMap[it.ministry]?.name || "";
   const p = Array.isArray(it.photos) && it.photos[0];
   const img = p && p.src && p.ok_license === true && p.ok_people === true
-    ? `<span class="fresh-ph"><img src="${Y.esc(p.src)}" alt="${Y.esc(p.alt)}" loading="lazy" decoding="async"${p.width && p.height ? ` width="${Number(p.width)}" height="${Number(p.height)}"` : ""}></span>` : "";
+    ? `<span class="fresh-ph"><img src="${Y.esc(p.src)}" alt="${Y.esc(p.alt)}" loading="lazy" decoding="async"${p.width && p.height ? ` width="${Number(p.width)}" height="${Number(p.height)}"` : ""}></span>`
+    : YOUTEN[it.id] ? `<span class="fresh-ph fresh-zu"><img src="a/img/${encodeURIComponent(it.id)}-youten.webp" alt="" width="1600" height="900" loading="lazy" decoding="async"></span>` : "";
   return `
       <li${i >= FRESH_SHOW ? " hidden" : ""}><a class="fresh-card${V.isRead(it.id) ? " is-read" : ""}" href="${href}">${img}
         <span class="fresh-body">
@@ -306,11 +308,13 @@ function webglAvailable() {
 
 /* ── 組み立て ── */
 async function main() {
-  const [sources, news, prefs, localNews, features] = await Promise.all([
+  const [sources, news, prefs, localNews, features, youten] = await Promise.all([
     Y.load("data/sources.json"), Y.load("data/news.json"),
     Y.load("data/prefectures.json").catch(() => []), Y.load("data/local_news.json").catch(() => []),
     Y.load("data/features.json").catch(() => []),
+    Y.load("data/youten.json").catch(() => ({})), // 要点画像がある記事（写真が無い記事は、この図を小さく出す）
   ]);
+  YOUTEN = youten && typeof youten === "object" ? youten : {};
   const srcMap = Object.fromEntries(sources.map((s) => [s.id, s]));
   const prefMap = Object.fromEntries((Array.isArray(prefs) ? prefs : []).map((p) => [p.id, p]));
   news.sort(Y.byDateDesc);

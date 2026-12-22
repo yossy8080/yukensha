@@ -153,7 +153,6 @@ def header(current="") -> str:
         <li><a href="/#new">新着</a></li>
         <li><a href="/t/"{cur("tokushu")}>特集</a></li>
         <li><a href="/#stream"{cur("stream")}>府省</a></li>
-        <li><a href="/#opinion">オピニオン</a></li>
         <li><a href="/#local"{cur("local")}>地方</a></li>
         <li><a href="/#pledges" aria-label="公約チェッカー">公約<span class="nav-long">チェッカー</span></a></li>
         <li><a href="/about.html" aria-label="このサイトについて"><span class="nav-long">このサイトについて</span><span class="nav-short">概要</span></a></li>
@@ -297,6 +296,7 @@ class Ctx:
         self.pref = {p["id"]: p for p in prefs}
         self.sources, self.prefs = sources, prefs
         self.m_pages, self.p_pages = set(), set()  # 一覧のページ（m/<id>.html・p/<id>.html）がある府省・都道府県
+        self.youten = set()  # 要点画像がある記事（一覧に小さく出す）
 
     def is_local(self, it):
         return "pref" in it
@@ -589,7 +589,9 @@ REGIONS = ["北海道・東北", "関東", "中部", "近畿", "中国", "四国
 def list_item(it, ctx: Ctx, h="h2", tags=True) -> str:
     """一覧の1件：日付・府省（県）・題名（記事のページへ）・要約・タグ。"""
     tg = "".join(f'<span class="tag">{esc(t)}</span>' for t in it.get("tags") or []) if tags else ""
-    return (f'\n<li class="ml-item"><p class="kicker"><time datetime="{esc(it["date"])}">{fmt_date(it["date"])}</time>{ctx.labels(it)}</p>'
+    thumb = (f'<a class="ml-thumb" href="/a/{esc(it["id"])}.html" tabindex="-1" aria-hidden="true"><img src="{esc(youten_src(it["id"]))}" width="1600" height="900" alt="" loading="lazy" decoding="async"></a>'
+             if it.get("id") in ctx.youten else "")
+    return (f'\n<li class="ml-item{" has-thumb" if thumb else ""}">{thumb}<p class="kicker"><time datetime="{esc(it["date"])}">{fmt_date(it["date"])}</time>{ctx.labels(it)}</p>'
             f'<{h} class="ml-title"><a href="/a/{esc(it["id"])}.html">{esc(it.get("title"))}</a></{h}>'
             f'<p class="ml-sum">{esc(it.get("summary"))}</p>' + (f'<p class="tags">{tg}</p>' if tg else "") + "</li>")
 
@@ -1328,6 +1330,7 @@ def build(root) -> dict:
     features = clean_features(read_json(root / "data" / "features.json", []))
     feats_of = features_of(items, features, terms_of, gl)
     youten = youten_ids(root)
+    ctx.youten = youten
     for grp in by_group.values():
         for i, it in enumerate(grp):  # grp は新しい順
             newer = grp[i - 1] if i > 0 else None

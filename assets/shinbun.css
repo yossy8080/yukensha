@@ -383,3 +383,18 @@ body.home footer { background: transparent; }
 .share-x:hover { background: #000; color: var(--bg); }
 .share-more[hidden] { display: none; }
 @media (max-width: 560px) { .share-btn { flex: 1 1 40%; } .share-h { flex: 1 1 100%; } }
+
+/* 要点画像（記事ごとの図）を一覧に小さく出す */
+.fresh-ph { aspect-ratio: 16 / 9; border-bottom: 1px solid var(--line); }
+.fresh-ph.fresh-zu { aspect-ratio: 2 / 1; } /* 図は上（見出しと最初のまとまり）だけを軽く見せる。全体は記事で */
+.fresh-zu img { object-fit: cover; object-position: center top; }
+.ml-item.has-thumb { display: grid; grid-template-columns: minmax(0, 1fr) 200px; column-gap: 20px; align-items: start; }
+.ml-item.has-thumb > :not(.ml-thumb) { grid-column: 1; }
+.ml-thumb { grid-column: 2; grid-row: 1 / span 4; display: block; border: 1px solid var(--line); margin-top: 4px; }
+.ml-thumb img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--bg2); }
+.ml-thumb:hover { border-color: var(--fg); }
+@media (max-width: 560px) {
+  .ml-item.has-thumb { grid-template-columns: minmax(0, 1fr) 112px; column-gap: 12px; }
+  .ml-thumb { grid-row: 2 / span 1; }
+  .ml-item.has-thumb .kicker, .ml-item.has-thumb .ml-sum, .ml-item.has-thumb .tags { grid-column: 1 / -1; }
+}
