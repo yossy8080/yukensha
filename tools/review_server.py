@@ -313,7 +313,7 @@ def rebuild_youten() -> str:
 
 
 # build_pages.py が作る・書きかえるもの（公開・修正のときに一緒にコミットする）
-PAGE_PATHS = ("a", "m", "p", "g", "t", "feed.xml", "sitemap.xml", "llms.txt", "ministries.html", "local.html", "pledges.html")
+PAGE_PATHS = ("index.html", "a", "m", "p", "g", "t", "feed.xml", "sitemap.xml", "llms.txt", "ministries.html", "local.html", "pledges.html")
 SITE = "https://yukensha.com"
 
 
@@ -325,7 +325,10 @@ def indexnow_urls(result, ids) -> list:
     items = {n.get("id"): n for n in read(NEWS, []) + read(LOCAL_NEWS, [])}
     urls = []
     for aid in ids:
-        urls.append(f"{SITE}/a/{aid}.html")
+        page = ROOT / "a" / f"{aid}.html"
+        # 字数が足りなくて noindex,follow の記事は送らない（result が無いときも中身で見る）。消したページ（非公開）は送る
+        if not (page.is_file() and 'name="robots" content="noindex' in page.read_text(encoding="utf-8")):
+            urls.append(f"{SITE}/a/{aid}.html")
         it = items.get(aid)
         if it:
             local = "pref" in it

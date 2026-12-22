@@ -291,11 +291,39 @@ def fill_zukai(template: str, e: dict, name: str, date: str) -> str:
                            "src": esc(e["src"]), "blocks": blocks})
 
 
-def make_page(e: dict, name: str, date: str) -> str:
-    """1件の HTML（blocks があれば図解、無ければ古い形）。"""
+# 紙の配色（2026-12-22 から。サイトの新デザインに合わせた生成り・墨・藍）。ひな形の紺の色を後ろから上書きする。
+# ひな形そのものを変えないのは、前に作った紺の画像の hash を有効なままにして、600枚あまりの作り直しを防ぐため
+PAPER_CSS = """
+body{background:#f8f6f1;color:#1e1e1c}
+.c{border-top:14px solid #24426b}
+.min{background:#24426b;color:#fff;border-radius:0}
+.date,.foot,.gr,.nt{color:#5c5a54}
+.tag{color:#24426b;border-color:#24426b;border-radius:0}
+.bl,.bh,.kh,.arr,.ol,.ol.accent{color:#24426b}.ol.gray{color:#5c5a54}
+.bar{border-color:#1e1e1c;border-radius:0}.wt .bar{border-radius:0}
+.sg{background:#c3cddc}.sg.alt{background:#dde3eb}.sg.accent{background:#24426b;color:#fff}.sg.gray{background:#ddd8cc}
+.tl:before{background:#a9b7cb}
+.dot{background:#a9b7cb;border-color:#f8f6f1}.st.now .dot{background:#24426b}
+.st .d,.st.now .d{color:#24426b}
+.box,.card,.p,.both{background:#fffefb;border-color:#24426b;border-radius:0}
+.box .who,.card .kl,.p .nm{color:#24426b}
+.box.o,.card.o{background:#24426b;border-color:#24426b;color:#fff}.box.o .who,.card.o .kl{color:#d5deea}
+.p.r{border-color:#1e1e1c}.p.r .nm{color:#1e1e1c}
+.mid .x2{color:#24426b}.both{border-color:#1e1e1c}
+.fill{background:#b9c5d6;border-radius:0}
+li{border-bottom-color:#a9b7cb}.p li{border-bottom:0}
+table{border-color:#24426b;border-radius:0}td.ar{color:#24426b}
+.bottom{border-color:#24426b;border-radius:0;background:#fffefb}
+"""
+
+
+def make_page(e: dict, name: str, date: str, paper: bool = True) -> str:
+    """1件の HTML（blocks があれば図解、無ければ古い形）。paper=False は前の紺の配色（hash を比べるためだけに使う）。"""
     if "blocks" in e:
-        return fill_zukai(ZUKAI.read_text(encoding="utf-8"), e, name, date)
-    return fill(TEMPLATE.read_text(encoding="utf-8"), e, name, date)
+        page = fill_zukai(ZUKAI.read_text(encoding="utf-8"), e, name, date)
+    else:
+        page = fill(TEMPLATE.read_text(encoding="utf-8"), e, name, date)
+    return page.replace("</style>", PAPER_CSS + "</style>", 1) if paper else page
 
 
 def entry_hash(page_html: str) -> str:
@@ -367,7 +395,9 @@ def build(root=ROOT, force=False, only=None, log=print) -> dict:
             page_html = make_page(e, name, it.get("date", ""))
             h = entry_hash(page_html)
             out = img_dir / f"{aid}-youten.webp"
-            if not force and not only and out.exists() and hashes.get(aid) == h:
+            # 中身が同じなら、前の紺の配色で作った画像もそのまま使う（紙の配色になるのは新しい・直した記事から）
+            same = (h, entry_hash(make_page(e, name, it.get("date", ""), paper=False)))
+            if not force and not only and out.exists() and hashes.get(aid) in same:
                 res["skipped"].append(aid)
                 continue
             todo.append((aid, page_html, out, h))

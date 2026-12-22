@@ -44,6 +44,7 @@ Google が記事を1件ずつ検索に出せるように、記事ごとに本文
 - **確認ページで公開・修正・非公開に戻すと自動で作り直して一緒にコミットする**（下の m/ p/ g/・feed・sitemap も）。非公開にした記事のページは消える
 - 手で作り直すとき：`python tools/build_pages.py`（変わったファイルだけ書く。続けて2回動かすと2回目は「書きかえ 0ファイル」）。確認：`python tools/test_build_pages.py`
 - 記事が3件未満（`MIN_ARTICLES_INDEX`）の `g/`・`p/`・`m/` の個別ページは `<meta name="robots" content="noindex">` にして sitemap.xml・IndexNow から外す（薄いページで評価を下げないため。ページとサイト内のリンクは残す）。`data/glossary_pages.json` に intro がある用語は1件でも検索に出す。記事が3件に増えれば次の作り直しで自動的に戻る
+- 記事ページ `a/<id>.html` は、本文（summary + points + explain の q・a + quotes）が600字未満（`ARTICLE_MIN_CHARS`）なら `<meta name="robots" content="noindex,follow">` にして sitemap.xml・IndexNow から外す（feed.xml と一覧からのリンクは残す）。ただし `featured: true`・特集（`data/features.json`）の `related_article_ids` にある記事・`data/index_keep.json` にある記事は出す。`data/index_keep.json` は任意で、記事 id の文字列の配列（例 `["2026-11-18-mof-xxx", …]`。Hermes が Search Console で表示のあった記事から作る）。書き足して600字を超えれば次の作り直しで自動的に戻る
 - 記事ビューの「リンクをコピー」はこのページの URL をコピーする
 - ホームへのリンクはどのページも `/`（`/index.html` にしない。同じページが2つの URL に分かれないように）
 
@@ -196,7 +197,7 @@ Google が記事を1件ずつ検索に出せるように、記事ごとに本文
   **古い形**（`{"head", "lines": [3行], "rows": [["項目", "中身"] x3], "bottom", "src"}`）もそのまま作れる（`tools/youten_template.html`）。
   見出しに全角の空白を入れると、2行になるときはそこで折れる。府省・県の名前と日付は記事から入る
 - 作る：`python tools/build_youten.py`（無い・変わった分だけ。`--force` で全部、`--id 記事id` で1件）→ `python tools/build_pages.py`。確認ページで公開すると両方とも自動で動く（画像が作れなくても公開は止まらない）
-- できるもの：`a/img/<記事id>-youten.webp`（できあがりの HTML の hash は `a/img/youten-hash.json`）。見た目は図解が `tools/youten_zukai.html`、古い形が `tools/youten_template.html`（紺の背景・BIZ UDPゴシック。Edge の headless で撮る）。見出しは 64px 以上・図の中の文字は 38px 以上（スマホでは約0.24倍で見られる）
+- できるもの：`a/img/<記事id>-youten.webp`（できあがりの HTML の hash は `a/img/youten-hash.json`）。見た目は図解が `tools/youten_zukai.html`、古い形が `tools/youten_template.html`（BIZ UDPゴシック。色は 2026-12-22 から紙の配色＝`tools/build_youten.py` の `PAPER_CSS`。前に作った紺の画像は、中身を直すか `--id`・`--force` で作り直すまでそのまま。Edge の headless で撮る）。見出しは 64px 以上・図の中の文字は 38px 以上（スマホでは約0.24倍で見られる）
 - 入りきらないときは余白 → 見出し → 図の文字の順に段階的に小さくする（図解は最大4段。下限は見出し56px・文字34px。「文字を〇段小さくしました」と出る）。それでも入らない（下・横にはみ出す・文字どうしが重なる）と「失敗 <id>: はみ出しました（OVERFLOW）」と出る（ほかの記事は作り続ける。その記事の画像は前のまま残るので、文字を短くして作り直す）
 - **毎日の流れ**（新しい下書きにも要点画像を付ける）
   1. 毎日の下書き作り（Hermes の cron）が、`drafts/drafts.json` の下書きと一緒に図データを `drafts/youten_drafts.json`（`{"下書きid": {...}}`。形は `data/youten.json` と同じ）に書く

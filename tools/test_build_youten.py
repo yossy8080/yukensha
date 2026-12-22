@@ -177,7 +177,9 @@ class TestFill(unittest.TestCase):
         self.assertIn('<td class="l">&lt;i&gt;</td><td class="ar">→</td><td>&quot;x&quot;</td>', page)
         self.assertIn("12月16日", page)
         self.assertNotIn("2026年", page)
-        self.assertEqual(page, by.fill(by.TEMPLATE.read_text(encoding="utf-8"), OLD, "外務省", "2026-12-16"))
+        dark = by.fill(by.TEMPLATE.read_text(encoding="utf-8"), OLD, "外務省", "2026-12-16")
+        self.assertEqual(by.make_page(OLD, "外務省", "2026-12-16", paper=False), dark)  # 前の紺の画像の hash が有効なまま
+        self.assertEqual(page, dark.replace("</style>", by.PAPER_CSS + "</style>", 1))
 
     def test_hash_changes_with_content(self):
         a = by.entry_hash(by.make_page(ZU, "財務省", "2026-12-15"))

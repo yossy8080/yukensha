@@ -84,7 +84,7 @@ function chapterHTML(s, i, n, items) {
     <div class="ch-text">
       <div class="ch-card reveal">
         <p class="ch-no"><b>${pad2(i + 1)}</b> / ${pad2(n)}</p>
-        <h3 class="ch-name" id="ch-${id}-title">${Y.esc(s.name)}</h3>
+        <h3 class="ch-name" id="ch-${id}-title"><a href="m/${id}.html">${Y.esc(s.name)}</a></h3>
         <p class="ch-count">記事 ${items.length}件${s.note ? `<span>${Y.esc(s.note)}</span>` : ""}</p>
         <ul class="ch-latest">${latest}</ul>
         <a class="ch-open" href="m/${id}.html">${Y.esc(s.name)}の記事一覧 <span aria-hidden="true">→</span></a>
@@ -94,7 +94,7 @@ function chapterHTML(s, i, n, items) {
 }
 
 /* ── 新着ニュース（国の記事と地方の記事をまとめて、いちばん新しい公開日のものを先頭に） ── */
-const FRESH_MIN = 6, FRESH_SHOW = 8;
+const FRESH_MIN = 6, FRESH_SHOW = 7; // 先頭の大きい1件＋6件
 const jstDay = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10); // 日本時間の日付
 function pickFresh(all) {
   const rows = all.map((it) => {
@@ -119,16 +119,17 @@ const tsOf = (it) => { const t = Date.parse(it.published_at || ""); return Numbe
 const V = window.YV || { prev: 0, isRead: () => false, paint: () => {} }; // visit.js（前回の訪問・読んだ記事）
 
 let YOUTEN = {};
-function freshHTML(it, i, srcMap, prefMap, isNew) {
+function freshHTML(it, i, srcMap, prefMap, isNew, lead) {
   const local = !!it.pref;
   const href = `a/${encodeURIComponent(it.id)}.html`; // 国も地方も、記事は1件ずつのページで読む
   const name = local ? `地方・${prefMap[it.pref]?.name || ""}` : srcMap[it.ministry]?.name || "";
   const p = Array.isArray(it.photos) && it.photos[0];
-  const img = p && p.src && p.ok_license === true && p.ok_people === true
+  // 先頭の1件（lead）は要点画像を大きく出す（図の文字が読めるように、切り取らず全体を）。要点画像が無いときは写真
+  const img = !(lead && YOUTEN[it.id]) && p && p.src && p.ok_license === true && p.ok_people === true
     ? `<span class="fresh-ph"><img src="${Y.esc(p.src)}" alt="${Y.esc(p.alt)}" loading="lazy" decoding="async"${p.width && p.height ? ` width="${Number(p.width)}" height="${Number(p.height)}"` : ""}></span>`
-    : YOUTEN[it.id] ? `<span class="fresh-ph fresh-zu"><img src="a/img/${encodeURIComponent(it.id)}-youten.webp" alt="" width="1600" height="900" loading="lazy" decoding="async"></span>` : "";
+    : YOUTEN[it.id] ? `<span class="fresh-ph fresh-zu"><img src="a/img/${encodeURIComponent(it.id)}-youten.webp" alt="" width="1600" height="900"${lead ? "" : ` loading="lazy"`} decoding="async" onerror="this.parentElement.remove()"></span>` : "";
   return `
-      <li${i >= FRESH_SHOW ? " hidden" : ""}><a class="fresh-card${V.isRead(it.id) ? " is-read" : ""}" href="${href}">${img}
+      <li${lead ? ` class="fresh-lead"` : ""}${i >= FRESH_SHOW ? " hidden" : ""}><a class="fresh-card${V.isRead(it.id) ? " is-read" : ""}" href="${href}">${img}
         <span class="fresh-body">
           <span class="fresh-kicker">${V.isRead(it.id) ? `<span class="fresh-read">既読</span>` : isNew ? `<span class="fresh-badge">NEW</span>` : ""}${it.featured ? `<span class="fresh-star">★ 重要</span>` : ""}<time datetime="${Y.esc(it.date)}">${Y.fmtDate(it.date)}</time><span class="fresh-m">${Y.esc(name)}</span></span>
           <span class="fresh-headline">${Y.esc(it.title)}</span>
@@ -324,23 +325,21 @@ async function main() {
   const chapters = visible.filter((s) => itemsOf(s.id).length);
   const quiet = visible.filter((s) => !itemsOf(s.id).length);
 
-  // ヒーロー：最新の featured 記事を1件
+  // ヒーロー：重要（featured）の記事のうち、日付がいちばん新しい1件を「注目」として出す（新着の欄からは外す）
   const top = news.find((n) => n.featured) || news[0];
   const latest = $("#hero-latest");
   if (top && latest) {
-    latest.innerHTML = `<span class="hero-latest-label">最新</span><a href="a/${encodeURIComponent(top.id)}.html">${Y.esc(top.title)}</a><span class="hero-latest-m">${Y.esc(srcMap[top.ministry]?.name || "")}</span>`;
+    latest.innerHTML = `<span class="hero-latest-label">注目</span><a href="a/${encodeURIComponent(top.id)}.html">${Y.esc(top.title)}</a><span class="hero-latest-m">${Y.esc(srcMap[top.ministry]?.name || "")}</span>`;
     latest.hidden = false;
   }
 
-  // 本日の紙面：日付と号数（2026年10月17日の創刊を第1号として、1日1号）
+  // 今日の日付（記事を出さない日もあるので、号数は付けない）
   {
     const now = new Date(Date.now() + 9 * 3600e3);
-    const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-    const no = Math.floor((today - Date.UTC(2026, 9, 17)) / 864e5) + 1;
     const wd = "日月火水木金土"[now.getUTCDay()];
     const el = $("#hero-issue");
-    if (el && no > 0) {
-      el.innerHTML = `<span>${now.getUTCFullYear()}年${now.getUTCMonth() + 1}月${now.getUTCDate()}日（${wd}）</span><span class="hero-issue-no">第${no}号</span>`;
+    if (el) {
+      el.innerHTML = `<span>${now.getUTCFullYear()}年${now.getUTCMonth() + 1}月${now.getUTCDate()}日（${wd}）</span>`;
       el.hidden = false;
     }
   }
@@ -350,8 +349,9 @@ async function main() {
 
   // 新着ニュース（地方の記事は県が分かるものだけ）
   const freshSec = $("#new");
+  const inHero = latest && top ? top.id : null; // 「注目」に出した記事は新着に重ねて出さない
   const fresh = pickFresh([
-    ...news.filter((n) => n.id && n.date && n.title),
+    ...news.filter((n) => n.id && n.date && n.title && n.id !== inHero),
     ...(Array.isArray(localNews) ? localNews : []).filter((n) => n && n.id && n.date && n.title && prefMap[n.pref]),
   ]);
   const freshMore = $("#new-more");
@@ -361,7 +361,7 @@ async function main() {
     $("#new-meta").textContent = `${m}月${d}日に公開した記事${extra} · ${fresh.items.length}件`;
     // NEW の印：前に来たことがある人は「前回の訪問のあとに公開された記事」だけ。初めての人は最新の日の記事
     const isNew = (it) => (V.prev ? tsOf(it) > V.prev : true);
-    $("#new-list").innerHTML = fresh.items.map((it, i) => freshHTML(it, i, srcMap, prefMap, isNew(it))).join("");
+    $("#new-list").innerHTML = fresh.items.map((it, i) => freshHTML(it, i, srcMap, prefMap, isNew(it), i === 0)).join("");
     if (V.prev) {
       const all = [...news, ...(Array.isArray(localNews) ? localNews : [])];
       const n = all.filter((it) => it && it.id && tsOf(it) > V.prev).length;

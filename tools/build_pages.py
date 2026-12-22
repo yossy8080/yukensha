@@ -12,11 +12,16 @@
 - 要点画像（data/youten.json にあり a/img/<id>-youten.webp がある記事。tools/build_youten.py が作る）：記事のページの見出しの下・
   og:image・twitter:image・JSON-LD の image の先頭・sitemap.xml の <image:image>。無い記事は今までどおり
 - ministries.html・local.html の <!-- STATIC-LIST --> と pledges.html の <!-- STATIC-PLEDGES --> のあいだに、文字だけの一覧を入れる
+- index.html の <!-- STATIC-NEW -->（新着 12件）と <!-- STATIC-TOKUSHU -->（特集ぜんぶ）のあいだに、記事・特集へのリンクを入れる
+  （Google が JS を動かさなくても個別のページへのリンクが見えるように。home.js が描くときに中身を置きかえる）
 - 公開をやめた記事・記事の無くなった府省・県・用語・data/features.json から消えた特集のページは消す。index.html は消さない
 - 入力の JSON には書き込まない。確認ページ（tools/review_server.py）で公開・修正すると自動で呼ばれる
 - 書くのは中身が変わったファイルだけ（git の差分が出ないように）。build() は変わったページの URL も返す（IndexNow 用）
 - g/・p/・m/ の個別ページは記事が MIN_ARTICLES_INDEX（3）件未満なら noindex にして sitemap・IndexNow から外す
   （glossary_pages.json に intro がある用語は別）。ページは消さない。build() の "noindex" にその URL
+- 記事ページ a/<id>.html は本文（summary + points + explain の q・a + quotes）が ARTICLE_MIN_CHARS（600）字未満なら
+  noindex,follow にして sitemap・IndexNow から外す（feed.xml・一覧からのリンクはそのまま）。ただし featured: true・
+  特集の related_article_ids にある・data/index_keep.json（任意。記事 id の配列。Hermes が Search Console から作る）にある記事は出す
 """
 import datetime as dt
 import html
@@ -33,13 +38,16 @@ FORM = "https://docs.google.com/forms/d/e/1FAIpQLSe30fi9qbWSkPtcU4dDkXgr1NCUvGQT
 GOATCOUNTER = '<script data-goatcounter="https://yossy8080.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>'
 ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231e1e1c'/%3E%3Crect x='8' y='7' width='16' height='5' fill='%23f8f6f1'/%3E%3Crect x='8' y='15' width='16' height='2' fill='%23f8f6f1'/%3E%3Crect x='8' y='20' width='16' height='2' fill='%23f8f6f1'/%3E%3Crect x='8' y='25' width='10' height='2' fill='%23f8f6f1'/%3E%3C/svg%3E"
 # sitemap.xml に必ず入れるページ（このあとに /a/ と記事のページを足す）
-FIXED_PAGES = ["/", "/ministries.html", "/pledges.html", "/local.html", "/opinion.html", "/about.html", "/privacy.html"]
+FIXED_PAGES = ["/", "/ministries.html", "/pledges.html", "/local.html", "/about.html", "/privacy.html"]
 SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 W3C = re.compile(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?([+-]\d{2}:\d{2}|Z))?$")
 DESC_MAX = 120
 # g/・p/・m/ の個別ページは、載る記事がこれより少ないと noindex・sitemap に入れない（薄いページ。
 # data/glossary_pages.json に intro がある用語は別）。記事が増えれば次の build で自動的に戻る
 MIN_ARTICLES_INDEX = 3
+# 記事ページは、本文（summary + points + explain の q・a + quotes）がこの字数より少ないと noindex,follow・sitemap に入れない
+# （★・特集から参照・data/index_keep.json の記事は別）。書き足せば次の build で自動的に戻る
+ARTICLE_MIN_CHARS = 600
 PUBLISHER = {"@type": "Organization", "name": "有権者", "url": SITE + "/"}
 
 
@@ -174,7 +182,8 @@ FOOTER = f"""<footer>
 def page(*, title, desc, canonical, og_type, og_image, ld, body, current="", glossary=False, noindex=False, tw_image=False) -> str:
     lds = "".join(f'<script type="application/ld+json">\n{json_ld(x)}\n</script>\n' for x in ld)
     tw = f'<meta name="twitter:image" content="{esc(og_image)}">\n' if tw_image else ""  # 要点画像のある記事だけ
-    robots = '<meta name="robots" content="noindex">\n' if noindex else ""
+    # noindex=True は "noindex"（g/・p/・m/ の薄いページ）。文字なら content にそのまま（記事は "noindex,follow"）
+    robots = f'<meta name="robots" content="{noindex if isinstance(noindex, str) else "noindex"}">\n' if noindex else ""
     gl_css = '<link rel="stylesheet" href="/assets/glossary.css">\n' if glossary else ""
     # 用語ポップアップ：glossary.js の初期値は相対パス（data/glossary.json）なので、/ からのパスで先に読み込む
     gl_js = ('<script src="/assets/glossary.js"></script>\n'
@@ -480,7 +489,16 @@ def share_html(url: str, title: str, what: str = "この記事") -> str:
             '<button type="button" class="share-btn share-more" hidden>ほかのアプリ</button></div>\n')
 
 
-def article_page(it, ctx: Ctx, newer, older, words=(), related=(), feats=(), youten=False) -> str:
+def article_chars(it) -> int:
+    """記事の本文の字数：summary + points + explain（q と a）+ quotes。文字列でないものは数えない。"""
+    texts = [it.get("summary"), *lst(it.get("points")), *lst(it.get("quotes"))]
+    for x in lst(it.get("explain")):
+        if isinstance(x, dict):
+            texts += [x.get("q"), x.get("a")]
+    return sum(len(s) for s in texts if isinstance(s, str))
+
+
+def article_page(it, ctx: Ctx, newer, older, words=(), related=(), feats=(), youten=False, noindex=False) -> str:
     aid = it["id"]
     canonical = f"{SITE}/a/{aid}.html"
     gid = ctx.gid(it)
@@ -551,7 +569,8 @@ def article_page(it, ctx: Ctx, newer, older, words=(), related=(), feats=(), you
 </nav>
 </div>"""
     return page(title=title, desc=desc, canonical=canonical, og_type="article", og_image=og_image,
-                ld=[news_ld, crumb_ld], body=body, current="local" if ctx.is_local(it) else "stream", glossary=True, tw_image=youten)
+                ld=[news_ld, crumb_ld], body=body, current="local" if ctx.is_local(it) else "stream", glossary=True, tw_image=youten,
+                noindex="noindex,follow" if noindex else False)
 
 
 def index_page(items, ctx: Ctx) -> str:
@@ -620,7 +639,8 @@ def group_page(kind, g, its, ctx: Ctx, home_url="", home_label="", noindex=False
     desc = short_desc(f"{what}をもとにした記事{len(its)}件を、新しい順に要約で紹介。最新：{its[0].get('title', '')}")
     if local:
         lead = f"{name}の公式発表をもとにした記事（{len(its)}件）を、新しい順に並べています。"
-        views = f'<a class="ap-btn" href="/local.html?p={esc(gid)}">日本地図で見る</a>'
+        # local.html?p= は検索に出さない URL なので、クロールでたどらないように nofollow（記事ページの「3Dの記事ビュー」と同じ）
+        views = f'<a class="ap-btn" href="/local.html?p={esc(gid)}" rel="nofollow">日本地図で見る</a>'
         up = ("地方", SITE + "/p/")
     else:
         what = g["note"] + "を、元の言葉の引用と要約で載せています" if g.get("note") else name + "の発表を要約しています"
@@ -707,6 +727,57 @@ def static_ministries(groups) -> str:
     lis = "".join(f'\n    <li><a href="/m/{esc(g["id"])}.html">{esc(g["name"])}<span class="count">{len(its)}件</span></a></li>' for g, its in groups)
     return (f'<section class="wrap static-list" aria-labelledby="static-list-title">\n  <h2 class="section-title" id="static-list-title">府省ごとの記事一覧'
             f'<small><a href="/m/">すべての府省</a></small></h2>\n  <ul class="ministry-list">{lis}\n  </ul>\n</section>')
+
+
+HOME_FRESH = 12  # トップの「新着ニュース」に静的に書き込む記事の数
+JST = dt.timezone(dt.timedelta(hours=9))
+
+
+def pick_fresh(items, ctx: Ctx, n=HOME_FRESH) -> list:
+    """home.js の pickFresh と同じ考え：いちばん新しい公開日（published_at の日本時間の日。無ければ date）の記事を先に、
+    足りなければ最近の記事で埋めて n 件（新しい順）。地方の記事は県が分かるものだけ。"""
+    rows = []
+    for it in items:
+        if ctx.is_local(it) and it.get("pref") not in ctx.pref:
+            continue
+        try:
+            t = dt.datetime.fromisoformat(str(it.get("published_at") or "").replace("Z", "+00:00"))
+            t = t if t.tzinfo else t.replace(tzinfo=JST)
+            ts, day = t.timestamp(), t.astimezone(JST).date().isoformat()
+        except ValueError:
+            day = str(it["date"])[:10]
+            try:
+                ts = dt.datetime.fromisoformat(day).replace(tzinfo=JST).timestamp()
+            except ValueError:
+                ts = 0.0
+        rows.append((it, ts, day))
+    top = max((r[2] for r in rows), default="")
+    picked = sorted((r for r in rows if r[2] == top), key=lambda r: -r[1])
+    picked += sorted((r for r in rows if r[2] != top), key=lambda r: (-r[1], r[0]["id"]))
+    picked = picked[:n]
+    picked.sort(key=lambda r: (str(r[0].get("date", "")), r[1]), reverse=True)
+    return [r[0] for r in picked]
+
+
+def static_home_new(fresh) -> str:
+    """index.html の <!-- STATIC-NEW --> のあいだ：新着の記事へのリンク（home.js が描くときに #new-list の中身ごと置きかえる）。"""
+    lis = "".join(f'\n      <li class="static-link"><a href="/a/{esc(it["id"])}.html">{esc(it.get("title"))}</a></li>' for it in fresh)
+    return f'    <ul class="fresh-grid" id="new-list">{lis}\n    </ul>'
+
+
+def static_home_tokushu(features) -> str:
+    """index.html の <!-- STATIC-TOKUSHU --> のあいだ：特集の欄（公開中の特集ぜんぶ・新しい順）。1件以上あれば hidden を外す。
+    home.js が描くときに #tokushu-list の中身を最大3件のカードに置きかえる。"""
+    lis = "".join(f'\n      <li class="static-link"><a href="/t/{esc(f["slug"])}.html">{esc(f.get("title"))}</a></li>' for f in features)
+    return f"""  <section class="tokushu" id="tokushu" aria-labelledby="tokushu-title"{"" if features else " hidden"}>
+    <header class="fresh-head reveal">
+      <p class="eyebrow">Feature</p>
+      <h2 class="fresh-title" id="tokushu-title">特集</h2>
+      <p class="fresh-meta">1つのテーマを、背景・これからの予定・よくある質問までまとめて解説</p>
+    </header>
+    <ul class="fresh-grid tokushu-grid" id="tokushu-list">{lis}{chr(10) + "    " if lis else ""}</ul>
+    <p class="fresh-more"><a class="ch-open" href="t/">特集をすべて見る <span aria-hidden="true">→</span></a></p>
+  </section>"""
 
 
 def static_prefs(by_pref, ctx: Ctx) -> str:
@@ -1243,13 +1314,15 @@ def feed(items, ctx: Ctx, features=()) -> str:
 """
 
 
-def sitemap(items, extra=(), youten=()) -> str:
+def sitemap(items, extra=(), youten=(), skip=()) -> str:
     """決まったページ + /a/ + 全記事 + extra（[(パス, lastmod)]：/m/・/p/・/g/ とその中のページ）。
-    youten（要点画像のある記事の id）の記事には <image:image>（画像サイトマップ）を付ける。"""
+    youten（要点画像のある記事の id）の記事には <image:image>（画像サイトマップ）を付ける。skip（記事 id）の記事は入れない（noindex の薄い記事）。"""
     urls = [f"  <url><loc>{SITE}{p}</loc></url>" for p in FIXED_PAGES]
     newest = latest(items)
     urls.append(f"  <url><loc>{SITE}/a/</loc>" + (f"<lastmod>{newest}</lastmod>" if newest else "") + "</url>")
     for it in items:
+        if it["id"] in skip:
+            continue
         lm = lastmod(it)
         img = f"<image:image><image:loc>{esc(abs_url(youten_src(it['id'])))}</image:loc></image:image>" if it["id"] in youten else ""
         urls.append(f"  <url><loc>{SITE}/a/{esc(it['id'])}.html</loc>" + (f"<lastmod>{esc(lm)}</lastmod>" if lm else "") + img + "</url>")
@@ -1331,15 +1404,21 @@ def build(root) -> dict:
     feats_of = features_of(items, features, terms_of, gl)
     youten = youten_ids(root)
     ctx.youten = youten
+    # 字数が足りなくても検索に出す記事：★・特集の related_article_ids・data/index_keep.json（任意。無ければ空）
+    index_keep = read_json(root / "data" / "index_keep.json", [])
+    keep_ids = {str(x) for x in lst(index_keep)} | {str(x) for f in features for x in lst(f.get("related_article_ids"))}
+    thin_a = {it["id"] for it in items
+              if article_chars(it) < ARTICLE_MIN_CHARS and it.get("featured") is not True and it["id"] not in keep_ids}
     for grp in by_group.values():
         for i, it in enumerate(grp):  # grp は新しい順
             newer = grp[i - 1] if i > 0 else None
             older = grp[i + 1] if i + 1 < len(grp) else None
             words = [(t, slugs[t]) for t in terms_of[it["id"]] if t in slugs]
-            o.write(f"a/{it['id']}.html", article_page(it, ctx, newer, older, words, related[it["id"]], feats_of[it["id"]], youten=it["id"] in youten))
+            o.write(f"a/{it['id']}.html", article_page(it, ctx, newer, older, words, related[it["id"]], feats_of[it["id"]],
+                                                       youten=it["id"] in youten, noindex=it["id"] in thin_a))
             keep["a"].add(f"{it['id']}.html")
 
-    noindex = set()  # 検索に出さない g/・m/・p/ のページ（"g/xx.html"）。sitemap・IndexNow にも入れない
+    noindex = {f"a/{aid}.html" for aid in thin_a}  # 検索に出さないページ（"g/xx.html"）。sitemap・IndexNow にも入れない
     for e in g_terms:
         t = e["term"]
         co = {}
@@ -1385,6 +1464,8 @@ def build(root) -> dict:
     o.write("t/index.html", t_index_page(features))
     o.inject("ministries.html", "STATIC-LIST", static_ministries(m_groups))
     o.inject("local.html", "STATIC-LIST", static_prefs(by_pref, ctx))
+    o.inject("index.html", "STATIC-NEW", static_home_new(pick_fresh(items, ctx)))
+    o.inject("index.html", "STATIC-TOKUSHU", static_home_tokushu(features))
     pledges = read_json(root / "data" / "pledges.json", None)
     if pledges is not None:
         o.inject("pledges.html", "STATIC-PLEDGES", static_pledges(pledges))
@@ -1406,13 +1487,14 @@ def build(root) -> dict:
         extra += [(f"/t/{f['slug']}.html", updated_of(f)) for f in features]
     noindex_urls = {page_url(r) for r in noindex}
     extra = [(path, lm) for path, lm in extra if SITE + path not in noindex_urls]  # 薄いページは sitemap に入れない
-    o.write("sitemap.xml", sitemap(items, extra, youten))
+    o.write("sitemap.xml", sitemap(items, extra, youten, thin_a))
     o.write("feed.xml", feed(items, ctx, features))
     o.write("llms.txt", llms_txt(items, features, ctx))
     urls = [page_url(r) for r in o.changed + removed if r.endswith(".html") and r not in noindex]
     return {"pages": len(items), "written": o.written, "deleted": deleted, "removed": removed, "skipped": skipped,
             "changed": o.changed, "urls": urls, "noindex": sorted(noindex_urls),
             "counts": {"a": len(keep["a"]) - 1, "m": len(m_groups), "p": len(by_pref), "g": len(g_terms), "t": len(features)},
+            "thin_articles": sorted(thin_a),
             "terms": {aid: [slugs[t] for t in ts if t in slugs] for aid, ts in terms_of.items()}}
 
 
@@ -1426,6 +1508,8 @@ if __name__ == "__main__":
     print(f"記事ページ {r['pages']}件・府省 {c['m']}・都道府県 {c['p']}・用語 {c['g']}・特集 {c['t']}（書きかえ {r['written']}ファイル）")
     ni = {d: sum(f"{SITE}/{d}/" in u for u in r["noindex"]) for d in ("g", "p", "m")}
     print(f"検索に出さない（記事{MIN_ARTICLES_INDEX}件未満・noindex）：用語 {ni['g']}・都道府県 {ni['p']}・府省 {ni['m']}")
+    na = len(r["thin_articles"])
+    print(f"記事ページ：検索に出す {r['pages'] - na}・出さない {na}（文字数不足：{ARTICLE_MIN_CHARS}字未満）")
     if r["deleted"]:
         print("消したページ（公開をやめた記事）:", ", ".join(r["deleted"]))
     if r["skipped"]:

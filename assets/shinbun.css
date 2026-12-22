@@ -210,10 +210,10 @@ html[data-v] .pledges, html[data-v] { --pc-accent: var(--fg); --pc-accent-soft: 
 .lm-label-in b { color: var(--bg); font-family: var(--head-font); }
 .lm-label-in span { color: #d8d3c7; }
 .lm-badge { background: var(--fg); color: var(--bg); box-shadow: none; }
-.lm-svg path { fill: #e6e1d6; stroke: #f8f6f1; }
-.lm-svg path.has { fill: #b5ae9f; stroke: #f8f6f1; }
-.lm-svg path:hover { fill: #8f897c; }
-.lm-svg path.is-sel { fill: #2a2926; stroke: #f8f6f1; }
+.lm-svg path { fill: #d9d2c2; stroke: #f8f6f1; }
+.lm-svg path.has { fill: #8fa3bf; stroke: #f8f6f1; }
+.lm-svg path:hover { fill: #5f789d; }
+.lm-svg path.is-sel { fill: #24426b; stroke: #f8f6f1; }
 .lm-svg-inset { stroke: #8f897c; }
 /* 公約チェッカー：議席数の行 */
 .pc-meta, .pc-meta span { color: var(--muted-c); }
@@ -340,10 +340,9 @@ body.home footer { background: transparent; }
 .hero-eyebrow, .hero-lead, .hero-note, .hero-latest { margin-left: 0; margin-right: 0; text-align: left; }
 
 /* ===================== また来たくなる仕掛け（2026-12） ===================== */
-/* 本日の紙面：日付と号数（新聞の題字の横の日付欄） */
+/* 今日の日付（新聞の題字の横の日付欄） */
 .hero-issue { grid-column: 2; justify-self: start; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 8px; padding: 4px 0; border-top: 1px solid var(--fg); border-bottom: 1px solid var(--fg); font-size: 14px; letter-spacing: .06em; }
 .hero-issue[hidden] { display: none; }
-.hero-issue-no { padding: 0 8px; background: var(--ai); color: #fff; font-weight: 700; }
 /* 前回からの新着 */
 .fresh-since { max-width: 1280px; margin: -8px auto 20px; padding: 10px 14px; background: var(--card-bg); border: 1px solid var(--line); border-left: 4px solid var(--ai); font-size: 15px; }
 .fresh-since[hidden] { display: none; }
@@ -398,3 +397,34 @@ body.home footer { background: transparent; }
   .ml-thumb { grid-row: 2 / span 1; }
   .ml-item.has-thumb .kicker, .ml-item.has-thumb .ml-sum, .ml-item.has-thumb .tags { grid-column: 1 / -1; }
 }
+
+/* 新着の先頭の1件：要点画像を大きく（PC は横いっぱいで左に図・右に文章、スマホは上に図）。図の文字が読めるように切り取らない */
+.fresh-lead { grid-column: 1 / -1; }
+.fresh-lead .fresh-card { flex-direction: row; align-items: center; gap: 28px; border-top-width: 3px; }
+.fresh-lead .fresh-ph, .fresh-lead .fresh-ph.fresh-zu { flex: 0 0 58%; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-top: 0; }
+.fresh-lead .fresh-headline { font-size: clamp(20px, 2.2vw, 28px); line-height: 1.5; }
+.fresh-lead .fresh-sum { -webkit-line-clamp: 5; line-clamp: 5; font-size: 16px; }
+@media (max-width: 720px) {
+  .fresh-lead .fresh-card { flex-direction: column; align-items: stretch; gap: 0; }
+  .fresh-lead .fresh-ph, .fresh-lead .fresh-ph.fresh-zu { flex: none; border-width: 0 0 1px; }
+}
+.ch-name a { color: inherit; text-decoration: none; }
+.ch-name a:hover { color: var(--ai); text-decoration: underline; }
+
+/* スマホの府省：名前＋最新1件だけの短い行に（府省の名前を押すと一覧へ） */
+@media (max-width: 720px) {
+  .chapters { gap: 0; border-top: 2px solid var(--fg); }
+  .ch-visual, .ch-card .ch-open { display: none !important; }
+  .ch-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px; padding: 12px 2px; border-top: 0; }
+  .ch-name { font-size: 17px !important; padding-right: 0; }
+  .ch-name a { display: block; padding: 4px 0; color: var(--ai); }
+  .ch-name a::after { content: " →"; font-weight: 400; }
+  .ch-card .ch-count { margin: 0; padding-right: 0; font-size: 12px; }
+  .ch-count span { display: none; }
+  .ch-latest { grid-column: 1 / -1; margin: 0; border: 0; }
+  .ch-latest li { padding: 2px 0; border: 0; }
+  .ch-latest li:nth-child(n+2), .ch-latest time { display: none; }
+}
+
+/* スマホの地図：記事数の丸が県を隠すので出さない（数は下の一覧にある） */
+@media (max-width: 720px) { .lm-badge { display: none; } }

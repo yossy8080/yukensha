@@ -179,26 +179,26 @@ async function main() {
     return;
   }
   const mapPrefs = prefs.map((p) => ({ id: p.id, name: p.name, count: count[p.id] }));
-  let usedGL = false;
+  // まず平らな地図（SVG）を出し、3D が1回描けてから切り替える。3D が描けない・途中で止まる環境でも地図が空白にならない
+  svg = buildSvg(dec, mapPrefs, (id) => pick(id, false));
+  svg.select(current);
+  const show = (gl) => { stage.classList.toggle("is-gl", gl); stage.classList.toggle("is-svg", !gl); };
+  show(false);
+  stage.classList.remove("is-loading");
   if (webglAvailable()) {
     try {
       const mod = await import("./map3d.js");
       map = mod.createMap({
         canvas: $("#lm-canvas"), overlay: $("#lm-overlay"), dec, prefs: mapPrefs, isMobile, reduced,
         onPick: (id) => pick(id, false),
+        onReady: () => show(true),
+        onLost: () => show(false),
       });
-      usedGL = true;
       if (current) map.select(current, true);
     } catch (e) {
       map = null;
     }
   }
-  if (!usedGL) {
-    svg = buildSvg(dec, mapPrefs, (id) => pick(id, false));
-    svg.select(current);
-  }
-  stage.classList.add(usedGL ? "is-gl" : "is-svg");
-  stage.classList.remove("is-loading");
 }
 
 /* WebGL が使えないときの平らな地図（SVG）。読み上げには一覧を使ってもらうので、地図そのものは aria-hidden */
