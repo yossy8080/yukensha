@@ -36,9 +36,9 @@ SITE = "https://yukensha.com"
 OG_DEFAULT = SITE + "/assets/og-image.png"
 FORM = "https://docs.google.com/forms/d/e/1FAIpQLSe30fi9qbWSkPtcU4dDkXgr1NCUvGQTBiDIa5CZJVfiiUH3nQ/viewform"
 GOATCOUNTER = '<script data-goatcounter="https://yossy8080.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>'
-ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304080f'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%238fd0ff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23e8452c'/%3E%3C/svg%3E"
+ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231e1e1c'/%3E%3Crect x='8' y='7' width='16' height='5' fill='%23f8f6f1'/%3E%3Crect x='8' y='15' width='16' height='2' fill='%23f8f6f1'/%3E%3Crect x='8' y='20' width='16' height='2' fill='%23f8f6f1'/%3E%3Crect x='8' y='25' width='10' height='2' fill='%23f8f6f1'/%3E%3C/svg%3E"
 # sitemap.xml に必ず入れるページ（このあとに /a/ と記事のページを足す）
-FIXED_PAGES = ["/", "/ministries.html", "/pledges.html", "/local.html", "/opinion.html", "/about.html", "/privacy.html"]
+FIXED_PAGES = ["/", "/ministries.html", "/pledges.html", "/local.html", "/about.html", "/privacy.html"]
 SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 W3C = re.compile(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?([+-]\d{2}:\d{2}|Z))?$")
 DESC_MAX = 120
@@ -161,7 +161,6 @@ def header(current="") -> str:
         <li><a href="/#new">新着</a></li>
         <li><a href="/t/"{cur("tokushu")}>特集</a></li>
         <li><a href="/#stream"{cur("stream")}>府省</a></li>
-        <li><a href="/#opinion">オピニオン</a></li>
         <li><a href="/#local"{cur("local")}>地方</a></li>
         <li><a href="/#pledges" aria-label="公約チェッカー">公約<span class="nav-long">チェッカー</span></a></li>
         <li><a href="/about.html" aria-label="このサイトについて"><span class="nav-long">このサイトについて</span><span class="nav-short">概要</span></a></li>
@@ -208,12 +207,16 @@ def page(*, title, desc, canonical, og_type, og_image, ld, body, current="", glo
 <meta name="twitter:card" content="summary_large_image">
 {tw}{lds}<link rel="alternate" type="application/atom+xml" title="有権者" href="/feed.xml">
 <link rel="icon" href="{ICON}">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Shippori+Mincho:wght@700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
 <link rel="stylesheet" href="/assets/article.css">
-{gl_css}{GOATCOUNTER}
+{gl_css}<link rel="stylesheet" href="/assets/shinbun.css">
+<script src="/assets/visit.js" defer></script>
+{GOATCOUNTER}
 </head>
 <body>
 {header(current)}
@@ -302,6 +305,7 @@ class Ctx:
         self.pref = {p["id"]: p for p in prefs}
         self.sources, self.prefs = sources, prefs
         self.m_pages, self.p_pages = set(), set()  # 一覧のページ（m/<id>.html・p/<id>.html）がある府省・都道府県
+        self.youten = set()  # 要点画像がある記事（一覧に小さく出す）
 
     def is_local(self, it):
         return "pref" in it
@@ -475,6 +479,16 @@ def youten_html(it) -> str:
             ' loading="eager" decoding="async"></a><figcaption>この記事の要点（タップで拡大）</figcaption></figure>')
 
 
+def share_html(url: str, title: str, what: str = "この記事") -> str:
+    """共有ボタン（LINE・X・リンクのコピー・スマホの共有メニュー）。押した数などは集めない。"""
+    u, t = quote(url, safe=""), quote(title, safe="")
+    return (f'<div class="share" data-url="{esc(url)}" data-title="{esc(title)}"><p class="share-h">{esc(what)}を共有</p>'
+            f'<a class="share-btn share-line" href="https://social-plugins.line.me/lineit/share?url={u}" target="_blank" rel="noopener nofollow">LINEで送る</a>'
+            f'<a class="share-btn share-x" href="https://x.com/intent/post?text={t}&amp;url={u}" target="_blank" rel="noopener nofollow">Xでポスト</a>'
+            '<button type="button" class="share-btn share-copy">リンクをコピー</button>'
+            '<button type="button" class="share-btn share-more" hidden>ほかのアプリ</button></div>\n')
+
+
 def article_chars(it) -> int:
     """記事の本文の字数：summary + points + explain（q と a）+ quotes。文字列でないものは数えない。"""
     texts = [it.get("summary"), *lst(it.get("points")), *lst(it.get("quotes"))]
@@ -547,10 +561,10 @@ def article_page(it, ctx: Ctx, newer, older, words=(), related=(), feats=(), you
   {source_line(it)}{refs_line(it)}
   {f'<p class="tags">{tags}</p>' if tags else ""}
 </article>
-{features_html(feats)}{words_html(words)}
+{share_html(canonical, it.get("title", ""))}{features_html(feats)}{words_html(words)}
 {related_html(related, ctx)}
 <nav class="ap-links" aria-label="ほかの記事">
-  <p class="ap-actions"><a class="ap-btn" href="{esc(ctx.view_href(it))}" rel="nofollow">3Dの記事ビューで読む</a>{f'<a class="ap-btn" href="{esc(ctx.list_href(it, gid))}">{esc(gname)}の記事一覧</a>' if gname else ""}<a class="ap-btn" href="/a/">すべての記事</a></p>
+  <p class="ap-actions">{f'<a class="ap-btn" href="{esc(ctx.list_href(it, gid))}">{esc(gname)}の記事一覧</a>' if gname else ""}<a class="ap-btn" href="/a/">すべての記事</a></p>
   {f'<div class="ap-steps">{steps}</div>' if steps else ""}
 </nav>
 </div>"""
@@ -594,7 +608,9 @@ REGIONS = ["北海道・東北", "関東", "中部", "近畿", "中国", "四国
 def list_item(it, ctx: Ctx, h="h2", tags=True) -> str:
     """一覧の1件：日付・府省（県）・題名（記事のページへ）・要約・タグ。"""
     tg = "".join(f'<span class="tag">{esc(t)}</span>' for t in it.get("tags") or []) if tags else ""
-    return (f'\n<li class="ml-item"><p class="kicker"><time datetime="{esc(it["date"])}">{fmt_date(it["date"])}</time>{ctx.labels(it)}</p>'
+    thumb = (f'<a class="ml-thumb" href="/a/{esc(it["id"])}.html" tabindex="-1" aria-hidden="true"><img src="{esc(youten_src(it["id"]))}" width="1600" height="900" alt="" loading="lazy" decoding="async"></a>'
+             if it.get("id") in ctx.youten else "")
+    return (f'\n<li class="ml-item{" has-thumb" if thumb else ""}">{thumb}<p class="kicker"><time datetime="{esc(it["date"])}">{fmt_date(it["date"])}</time>{ctx.labels(it)}</p>'
             f'<{h} class="ml-title"><a href="/a/{esc(it["id"])}.html">{esc(it.get("title"))}</a></{h}>'
             f'<p class="ml-sum">{esc(it.get("summary"))}</p>' + (f'<p class="tags">{tg}</p>' if tg else "") + "</li>")
 
@@ -624,13 +640,12 @@ def group_page(kind, g, its, ctx: Ctx, home_url="", home_label="", noindex=False
     if local:
         lead = f"{name}の公式発表をもとにした記事（{len(its)}件）を、新しい順に並べています。"
         # local.html?p= は検索に出さない URL なので、クロールでたどらないように nofollow（記事ページの「3Dの記事ビュー」と同じ）
-        views = f'<a class="ap-btn" href="/local.html?p={esc(gid)}" rel="nofollow">3Dの日本地図で見る</a>'
+        views = f'<a class="ap-btn" href="/local.html?p={esc(gid)}" rel="nofollow">日本地図で見る</a>'
         up = ("地方", SITE + "/p/")
     else:
         what = g["note"] + "を、元の言葉の引用と要約で載せています" if g.get("note") else name + "の発表を要約しています"
         lead = f"{what}（{len(its)}件・新しい順）。"
-        views = (f'<a class="ap-btn" href="/#m={esc(gid)}">3Dの記事ビューで見る</a>'
-                 f'<a class="ap-btn" href="/ministries.html?m={esc(gid)}">府省別のページで見る</a>')
+        views = f'<a class="ap-btn" href="/ministries.html?m={esc(gid)}">府省別のページで見る</a>'
         up = ("府省別", SITE + "/m/")
     if home_url:
         lead += f'元の情報：<a href="{esc(home_url)}" target="_blank" rel="noopener">{esc(home_label)}</a>'
@@ -1064,7 +1079,7 @@ def is_url(u) -> bool:
 
 
 def clean_features(raw) -> list:
-    """公開してよい形の特集だけ（slug がファイル名に使える・題名と published_at がある・重ならない）。published_at の新しい順。"""
+    """公開してよい形の特集だけ（slug がファイル名に使える・題名と published_at がある・重ならない）。最終更新（updated_at、無ければ published_at）の新しい順。"""
     out, seen = [], set()
     for f in raw if isinstance(raw, list) else []:
         if not isinstance(f, dict):
@@ -1076,7 +1091,7 @@ def clean_features(raw) -> list:
             continue
         seen.add(slug.lower())
         out.append(f)
-    out.sort(key=lambda f: (str(f["published_at"]), f["slug"]), reverse=True)
+    out.sort(key=lambda f: (updated_of(f), f["slug"]), reverse=True)
     return out
 
 
@@ -1203,7 +1218,7 @@ def feature_page(f, ctx: Ctx, related=(), words=()) -> str:
   <p class="source tk-source">出典はすべて公式ページ。各章の「参考」と予定表・よくある質問の「出典」の公式ページをもとに有権者がまとめて作成（最終更新 {ymd(up)}）</p>
   {f'<p class="tags">{tags}</p>' if tags else ""}
 </article>
-{related_html(related, ctx)}
+{share_html(canonical, f.get("title", ""), "この特集")}{related_html(related, ctx)}
 {words_html(words, "この特集に出てくる言葉")}
 <nav class="ap-links" aria-label="ほかのページ">
   <p class="ap-actions"><a class="ap-btn" href="/t/">ほかの特集</a><a class="ap-btn" href="/a/">すべての記事</a></p>
@@ -1224,7 +1239,7 @@ def t_index_page(features) -> str:
     body = f"""<div class="ap">
 {crumbs_nav(crumbs)}
 <h1 class="page-title">特集</h1>
-<p class="lead">1つのテーマについて、背景・これからの予定・よくある質問・関連する記事を1ページにまとめています（新しい順）。出典はすべて公式ページです。</p>
+<p class="lead">1つのテーマについて、背景・これからの予定・よくある質問・関連する記事を1ページにまとめています（更新の新しい順）。出典はすべて公式ページです。</p>
 {listing}
 <p class="ap-actions"><a class="ap-btn" href="/a/">すべての記事</a><a class="ap-btn" href="/g/">用語集</a></p>
 </div>"""
@@ -1388,6 +1403,7 @@ def build(root) -> dict:
     features = clean_features(read_json(root / "data" / "features.json", []))
     feats_of = features_of(items, features, terms_of, gl)
     youten = youten_ids(root)
+    ctx.youten = youten
     # 字数が足りなくても検索に出す記事：★・特集の related_article_ids・data/index_keep.json（任意。無ければ空）
     index_keep = read_json(root / "data" / "index_keep.json", [])
     keep_ids = {str(x) for x in lst(index_keep)} | {str(x) for f in features for x in lst(f.get("related_article_ids"))}

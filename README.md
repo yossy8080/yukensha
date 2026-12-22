@@ -2,6 +2,14 @@
 
 官邸・各府省の発表を、出典リンクつきで要約して載せるサイト。評価は入れない（評価は今後「オピニオン」に分ける）。
 
+## デザイン（2026-12〜 紙面のデザイン）
+- 「思想が強そう」と見られないように、生成りの紙・墨・細い罫線のニュートラルなデザインにした。日の丸・朱・明朝・夜空と光の演出はやめた。日本らしさは、差し色の藍1色・和紙の地・縦書きの題字・青海波の帯・漢数字の見出し札・府省の1文字の札で出す（朱印・筆文字は使わない）。
+- 色と書体は `assets/shinbun.css`（全ページで最後に読み込む）の `:root` で決める。ほかの CSS の変数（`--text` `--glow` `--serif` など）はここで置き換わる。新しいページにもこの1行を入れる（build_pages.py のページは自動で入る）。
+- トップと公約チェッカーの 3D は止めている（`assets/home.js`・`assets/pledges.js` の `USE_3D = false`）。地方の日本地図は 3D のまま、色だけ紙の色（`assets/map3d.js` の `PAL`。夜の配色は `NIGHT`）。
+- 記事はカードの輪（hall.js）ではなく1件ずつのページ（`a/`）、府省は一覧ページ（`m/`）で読む。前のリンク `#a=` `#m=` は home.js・local.js がそのページへ移す。
+- また来たくなる仕掛け：`assets/visit.js`（全ページ）が、前回の訪問の時刻と読んだ記事をこの端末の localStorage にだけ記録する（送信しない。privacy.html に記載）。トップは「本日の紙面（日付・号数。2026-10-17 創刊が第1号）」「前回から◯件の新着」「NEW／既読の印」「これからの予定（features.json の timeline から今日以降を近い順に6件）」。記事・特集のページには共有ボタン（LINE・X・コピー・スマホの共有メニュー）。`manifest.webmanifest` + `assets/icon-*.png` でスマホのホーム画面に追加できる。
+- 3D のコード（scene3d.js など）は消していないので、`USE_3D` を true にして shinbun.css を外せば前の見た目に戻せる。
+
 ## 毎日の流れ
 1. Hermes（毎朝の定期実行）が `python tools/collect.py` で新着を集める → `drafts/candidates.json`
    - 地方は `python tools/collect_local.py` → `drafts/local_candidates.json`（下の「毎日の地方ニュース」）
@@ -189,7 +197,7 @@ Google が記事を1件ずつ検索に出せるように、記事ごとに本文
   **古い形**（`{"head", "lines": [3行], "rows": [["項目", "中身"] x3], "bottom", "src"}`）もそのまま作れる（`tools/youten_template.html`）。
   見出しに全角の空白を入れると、2行になるときはそこで折れる。府省・県の名前と日付は記事から入る
 - 作る：`python tools/build_youten.py`（無い・変わった分だけ。`--force` で全部、`--id 記事id` で1件）→ `python tools/build_pages.py`。確認ページで公開すると両方とも自動で動く（画像が作れなくても公開は止まらない）
-- できるもの：`a/img/<記事id>-youten.webp`（できあがりの HTML の hash は `a/img/youten-hash.json`）。見た目は図解が `tools/youten_zukai.html`、古い形が `tools/youten_template.html`（紺の背景・BIZ UDPゴシック。Edge の headless で撮る）。見出しは 64px 以上・図の中の文字は 38px 以上（スマホでは約0.24倍で見られる）
+- できるもの：`a/img/<記事id>-youten.webp`（できあがりの HTML の hash は `a/img/youten-hash.json`）。見た目は図解が `tools/youten_zukai.html`、古い形が `tools/youten_template.html`（BIZ UDPゴシック。色は 2026-12-22 から紙の配色＝`tools/build_youten.py` の `PAPER_CSS`。前に作った紺の画像は、中身を直すか `--id`・`--force` で作り直すまでそのまま。Edge の headless で撮る）。見出しは 64px 以上・図の中の文字は 38px 以上（スマホでは約0.24倍で見られる）
 - 入りきらないときは余白 → 見出し → 図の文字の順に段階的に小さくする（図解は最大4段。下限は見出し56px・文字34px。「文字を〇段小さくしました」と出る）。それでも入らない（下・横にはみ出す・文字どうしが重なる）と「失敗 <id>: はみ出しました（OVERFLOW）」と出る（ほかの記事は作り続ける。その記事の画像は前のまま残るので、文字を短くして作り直す）
 - **毎日の流れ**（新しい下書きにも要点画像を付ける）
   1. 毎日の下書き作り（Hermes の cron）が、`drafts/drafts.json` の下書きと一緒に図データを `drafts/youten_drafts.json`（`{"下書きid": {...}}`。形は `data/youten.json` と同じ）に書く

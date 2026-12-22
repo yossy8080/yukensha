@@ -8,6 +8,15 @@
 
 /* global Y */
 import { initHall } from "./hall.js";
+
+/* 2026-12：記事は1件ずつのページ（a/<id>.html）、（地方の記事も同じ）。
+   前のカードの輪のビューへのリンク（#a=… / #m=…）は、そのページへ移す */
+{
+  const h = location.hash;
+  if (/^#a=./.test(h)) location.replace("/a/" + h.slice(3) + ".html");
+  else if (/^#m=./.test(h)) location.replace("/m/" + h.slice(3) + ".html");
+}
+
 import { decodeMap, hitTest } from "./prefmap.js";
 
 const html = document.documentElement;
@@ -72,7 +81,7 @@ async function main() {
   /* ── 選んだ県のパネル ── */
   const panel = $("#lm-panel"), live = $("#lm-live");
   function cardHTML(it) {
-    return `<li><a class="lm-card" href="#a=${encodeURIComponent(it.id)}">
+    return `<li><a class="lm-card" href="/a/${encodeURIComponent(it.id)}.html">
       <time datetime="${Y.esc(it.date)}">${Y.fmtDate(it.date)}</time>
       <span class="lm-card-title">${Y.esc(it.title)}</span>
       <span class="lm-card-sum">${Y.esc(it.summary)}</span>
@@ -84,7 +93,7 @@ async function main() {
       panel.innerHTML = `
         <p class="lm-p-kicker">47都道府県</p>
         <h2 class="lm-p-name" id="lm-p-name" tabindex="-1">都道府県を選んでください</h2>
-        <p class="lm-p-lead">地図の県を押すか、下の一覧から選べます。${top.length ? "光っている県に記事があります。" : ""}</p>
+        <p class="lm-p-lead">地図の県を押すか、下の一覧から選べます。${top.length ? "色の濃い県に記事があります。" : ""}</p>
         ${top.length ? `<ul class="lm-chips">${top.map((p) => `<li><a href="${Y.esc(pageUrl(p.id))}" data-p="${Y.esc(p.id)}">${Y.esc(p.name)}<span class="lm-n">${count[p.id]}</span></a></li>`).join("")}</ul>`
           : `<p class="lm-empty">まだ記事がありません。これから少しずつ増やします。</p>`}`;
       return;
@@ -170,26 +179,26 @@ async function main() {
     return;
   }
   const mapPrefs = prefs.map((p) => ({ id: p.id, name: p.name, count: count[p.id] }));
-  let usedGL = false;
+  // まず平らな地図（SVG）を出し、3D が1回描けてから切り替える。3D が描けない・途中で止まる環境でも地図が空白にならない
+  svg = buildSvg(dec, mapPrefs, (id) => pick(id, false));
+  svg.select(current);
+  const show = (gl) => { stage.classList.toggle("is-gl", gl); stage.classList.toggle("is-svg", !gl); };
+  show(false);
+  stage.classList.remove("is-loading");
   if (webglAvailable()) {
     try {
       const mod = await import("./map3d.js");
       map = mod.createMap({
         canvas: $("#lm-canvas"), overlay: $("#lm-overlay"), dec, prefs: mapPrefs, isMobile, reduced,
         onPick: (id) => pick(id, false),
+        onReady: () => show(true),
+        onLost: () => show(false),
       });
-      usedGL = true;
       if (current) map.select(current, true);
     } catch (e) {
       map = null;
     }
   }
-  if (!usedGL) {
-    svg = buildSvg(dec, mapPrefs, (id) => pick(id, false));
-    svg.select(current);
-  }
-  stage.classList.add(usedGL ? "is-gl" : "is-svg");
-  stage.classList.remove("is-loading");
 }
 
 /* WebGL が使えないときの平らな地図（SVG）。読み上げには一覧を使ってもらうので、地図そのものは aria-hidden */

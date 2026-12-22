@@ -11,6 +11,15 @@
 /* global Y */
 import { initHall } from "./hall.js";
 
+/* 2026-12：記事は1件ずつのページ（a/<id>.html）、府省の記事は一覧ページ（m/<id>.html）で読む。
+   前のカードの輪のビューへのリンク（#a=… / #m=…）は、そのページへ移す */
+{
+  const h = location.hash;
+  if (/^#a=./.test(h)) location.replace("/a/" + h.slice(3) + ".html");
+  else if (/^#m=./.test(h)) location.replace("/m/" + h.slice(3) + ".html");
+}
+
+
 const html = document.documentElement;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const isMobile = matchMedia("(max-width: 720px)").matches || matchMedia("(pointer: coarse)").matches;
@@ -60,32 +69,32 @@ function fold() {
 /* ── 章の HTML ── */
 function chapterHTML(s, i, n, items) {
   const latest = items.slice(0, 3).map((it) => `
-      <li><time datetime="${Y.esc(it.date)}">${Y.fmtDate(it.date)}</time><a href="#a=${encodeURIComponent(it.id)}">${Y.esc(it.title)}</a></li>`).join("");
+      <li><time datetime="${Y.esc(it.date)}">${Y.fmtDate(it.date)}</time><a href="a/${encodeURIComponent(it.id)}.html">${Y.esc(it.title)}</a></li>`).join("");
   const id = Y.esc(s.id);
   // 物体はいつも同じ側（PC は右、スマホは上）。文章は PC は左、スマホは下
   return `
   <section class="chapter" id="ch-${id}" data-i="${i}" aria-labelledby="ch-${id}-title">
     <div class="ch-visual">
       <div class="ch-anchor">
-        <button type="button" class="emblem-hit" data-m="${id}" aria-label="${Y.esc(s.name)}の記事をひらく">
+        <a class="emblem-hit" href="m/${id}.html" aria-label="${Y.esc(s.name)}の記事一覧">
           <span class="emblem-fallback" aria-hidden="true"><span>${Y.esc(s.emblem || s.name.slice(0, 1))}</span></span>
-        </button>
+        </a>
       </div>
     </div>
     <div class="ch-text">
       <div class="ch-card reveal">
         <p class="ch-no"><b>${pad2(i + 1)}</b> / ${pad2(n)}</p>
-        <h3 class="ch-name" id="ch-${id}-title">${Y.esc(s.name)}</h3>
+        <h3 class="ch-name" id="ch-${id}-title"><a href="m/${id}.html">${Y.esc(s.name)}</a></h3>
         <p class="ch-count">記事 ${items.length}件${s.note ? `<span>${Y.esc(s.note)}</span>` : ""}</p>
         <ul class="ch-latest">${latest}</ul>
-        <button type="button" class="ch-open" data-m="${id}">記事をひらく <span aria-hidden="true">→</span></button>
+        <a class="ch-open" href="m/${id}.html">${Y.esc(s.name)}の記事一覧 <span aria-hidden="true">→</span></a>
       </div>
     </div>
   </section>`;
 }
 
 /* ── 新着ニュース（国の記事と地方の記事をまとめて、いちばん新しい公開日のものを先頭に） ── */
-const FRESH_MIN = 6, FRESH_SHOW = 8;
+const FRESH_MIN = 6, FRESH_SHOW = 7; // 先頭の大きい1件＋6件
 const jstDay = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10); // 日本時間の日付
 function pickFresh(all) {
   const rows = all.map((it) => {
@@ -105,30 +114,79 @@ function pickFresh(all) {
   picked.sort((a, b) => Y.byDateDesc(a.it, b.it) || b.ts - a.ts);
   return { day, sameDay, items: picked.map((r) => r.it) };
 }
-function freshHTML(it, i, srcMap, prefMap) {
+/* 公開の時刻（published_at が無い記事は、その日の日本時間 0 時） */
+const tsOf = (it) => { const t = Date.parse(it.published_at || ""); return Number.isNaN(t) ? Date.parse(it.date + "T00:00:00+09:00") || 0 : t; };
+const V = window.YV || { prev: 0, isRead: () => false, paint: () => {} }; // visit.js（前回の訪問・読んだ記事）
+
+let YOUTEN = {};
+function freshHTML(it, i, srcMap, prefMap, isNew, lead) {
   const local = !!it.pref;
-  // 地方の記事は静的な記事ページ（a/<id>.html。build_pages.py が公開中の記事ぜんぶに作る）へ。local.html?p= は検索に出さない URL なのでリンクしない
-  const href = local ? (SAFE_SLUG.test(String(it.id)) ? `a/${encodeURIComponent(it.id)}.html` : `local.html?p=${encodeURIComponent(it.pref)}#a=${encodeURIComponent(it.id)}`)
-    : `#a=${encodeURIComponent(it.id)}`;
+  const href = `a/${encodeURIComponent(it.id)}.html`; // 国も地方も、記事は1件ずつのページで読む
   const name = local ? `地方・${prefMap[it.pref]?.name || ""}` : srcMap[it.ministry]?.name || "";
   const p = Array.isArray(it.photos) && it.photos[0];
-  const img = p && p.src && p.ok_license === true && p.ok_people === true
-    ? `<span class="fresh-ph"><img src="${Y.esc(p.src)}" alt="${Y.esc(p.alt)}" loading="lazy" decoding="async"${p.width && p.height ? ` width="${Number(p.width)}" height="${Number(p.height)}"` : ""}></span>` : "";
+  // 先頭の1件（lead）は要点画像を大きく出す（図の文字が読めるように、切り取らず全体を）。要点画像が無いときは写真
+  const img = !(lead && YOUTEN[it.id]) && p && p.src && p.ok_license === true && p.ok_people === true
+    ? `<span class="fresh-ph"><img src="${Y.esc(p.src)}" alt="${Y.esc(p.alt)}" loading="lazy" decoding="async"${p.width && p.height ? ` width="${Number(p.width)}" height="${Number(p.height)}"` : ""}></span>`
+    : YOUTEN[it.id] ? `<span class="fresh-ph fresh-zu"><img src="a/img/${encodeURIComponent(it.id)}-youten.webp" alt="" width="1600" height="900"${lead ? "" : ` loading="lazy"`} decoding="async" onerror="this.parentElement.remove()"></span>` : "";
   return `
-      <li${i >= FRESH_SHOW ? " hidden" : ""}><a class="fresh-card" href="${href}">${img}
+      <li${lead ? ` class="fresh-lead"` : ""}${i >= FRESH_SHOW ? " hidden" : ""}><a class="fresh-card${V.isRead(it.id) ? " is-read" : ""}" href="${href}">${img}
         <span class="fresh-body">
-          <span class="fresh-kicker"><span class="fresh-badge">NEW</span>${it.featured ? `<span class="fresh-star">★ 重要</span>` : ""}<time datetime="${Y.esc(it.date)}">${Y.fmtDate(it.date)}</time><span class="fresh-m">${Y.esc(name)}</span></span>
+          <span class="fresh-kicker">${V.isRead(it.id) ? `<span class="fresh-read">既読</span>` : isNew ? `<span class="fresh-badge">NEW</span>` : ""}${it.featured ? `<span class="fresh-star">★ 重要</span>` : ""}<time datetime="${Y.esc(it.date)}">${Y.fmtDate(it.date)}</time><span class="fresh-m">${Y.esc(name)}</span></span>
           <span class="fresh-headline">${Y.esc(it.title)}</span>
           <span class="fresh-sum">${Y.esc(it.summary)}</span>
         </span></a></li>`;
 }
 
-/* ── 特集の入口（data/features.json の新しい順に最大3件。0件ならセクションごと隠したまま） ── */
+/* ── これからの予定（features.json の timeline。date は 2026-12-19 / 2026-12 / 2026-12-下旬 / 2027-春 など） ── */
+const YOTEI_MAX = 6;
+const PART = { "上旬": [1, 10], "中旬": [11, 20], "下旬": [21, 31], "末": [25, 31], "春": [3, 5], "夏": [6, 8], "秋": [9, 11], "冬": [12, 14] };
+function yoteiRange(s) {
+  const m = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}|上旬|中旬|下旬|末))?$/.exec(s || "") || /^(\d{4})-(春|夏|秋|冬)$/.exec(s || "");
+  if (!m) return null;
+  const y = +m[1];
+  if (/^[春夏秋冬]$/.test(m[2] || "")) { const [a, b] = PART[m[2]]; return [Date.UTC(y, a - 1, 1), Date.UTC(y, b, 0), `${y}年${m[2]}ごろ`]; }
+  if (!m[2]) return [Date.UTC(y, 0, 1), Date.UTC(y, 11, 31), `${y}年`];
+  const mo = +m[2] - 1;
+  if (!m[3]) return [Date.UTC(y, mo, 1), Date.UTC(y, mo + 1, 0), `${y}年${mo + 1}月中`];
+  if (PART[m[3]]) { const [a, b] = PART[m[3]]; return [Date.UTC(y, mo, a), Math.min(Date.UTC(y, mo, b), Date.UTC(y, mo + 1, 0)), `${mo + 1}月${m[3]}`]; }
+  const d = new Date(Date.UTC(y, mo, +m[3]));
+  return [d.getTime(), d.getTime(), `${mo + 1}月${+m[3]}日（${"日月火水木金土"[d.getUTCDay()]}）`];
+}
+function renderYotei(features) {
+  const now = new Date(Date.now() + 9 * 3600e3);
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const rows = [];
+  for (const f of features) {
+    if (!f || !SAFE_SLUG.test(f.slug || "")) continue;
+    for (const t of f.timeline || []) {
+      const r = yoteiRange(t && t.date);
+      if (!r || r[1] < today || !t.event) continue;
+      rows.push({ start: r[0], label: r[2], fixed: t.fixed === true, event: t.event, slug: f.slug, ftitle: f.title || "" });
+    }
+  }
+  // 同じ日の同じできごと（複数の特集に出てくる）は1つに
+  const seen = new Set();
+  const list = rows.sort((a, b) => a.start - b.start || (b.fixed - a.fixed))
+    .filter((r) => { const k = r.label + r.event.slice(0, 18); if (seen.has(k)) return false; seen.add(k); return true; })
+    .slice(0, YOTEI_MAX);
+  if (!list.length) return;
+  const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+  $("#yotei-list").innerHTML = list.map((r) => `
+      <li><a class="yotei-item" href="t/${encodeURIComponent(r.slug)}.html">
+        <span class="yotei-date">${Y.esc(r.label)}${r.fixed ? "" : `<span class="yotei-plan">予定</span>`}</span>
+        <span class="yotei-event">${Y.esc(cut(r.event, 64))}</span>
+        <span class="yotei-f">特集：${Y.esc(cut(r.ftitle, 30))}</span>
+      </a></li>`).join("");
+  $("#yotei").hidden = false;
+}
+
+/* ── 特集の入口（data/features.json の最終更新が新しい順に最大3件。0件ならセクションごと隠したまま） ── */
 const TOKUSHU_MAX = 3;
 const SAFE_SLUG = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 const ymd = (iso) => { const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number); return `${y}年${m}月${d}日`; };
+const tokushuUp = (f) => /^\d{4}-\d{2}-\d{2}/.test(String(f.updated_at || "")) ? f.updated_at : f.published_at;
 function tokushuHTML(f) {
-  const up = /^\d{4}-\d{2}-\d{2}/.test(String(f.updated_at || "")) ? f.updated_at : f.published_at;
+  const up = tokushuUp(f);
   return `
       <li><a class="fresh-card" href="t/${encodeURIComponent(f.slug)}.html">
         <span class="fresh-body">
@@ -142,7 +200,7 @@ function renderTokushu(features) {
   if (!sec) return;
   const list = (Array.isArray(features) ? features : [])
     .filter((f) => f && typeof f.slug === "string" && typeof f.title === "string" && SAFE_SLUG.test(f.slug) && f.slug.toLowerCase() !== "index" && f.title && /^\d{4}-\d{2}-\d{2}/.test(f.published_at || ""))
-    .sort((a, b) => String(b.published_at).localeCompare(String(a.published_at)))
+    .sort((a, b) => String(tokushuUp(b)).localeCompare(String(tokushuUp(a))))
     .slice(0, TOKUSHU_MAX);
   if (!list.length) return;
   $("#tokushu-list").innerHTML = list.map(tokushuHTML).join("");
@@ -241,6 +299,8 @@ function setupReveal() {
   els.forEach((el) => io.observe(el));
 }
 
+const USE_3D = false;
+
 function webglAvailable() {
   try {
     const c = document.createElement("canvas");
@@ -250,11 +310,13 @@ function webglAvailable() {
 
 /* ── 組み立て ── */
 async function main() {
-  const [sources, news, prefs, localNews, features] = await Promise.all([
+  const [sources, news, prefs, localNews, features, youten] = await Promise.all([
     Y.load("data/sources.json"), Y.load("data/news.json"),
     Y.load("data/prefectures.json").catch(() => []), Y.load("data/local_news.json").catch(() => []),
     Y.load("data/features.json").catch(() => []),
+    Y.load("data/youten.json").catch(() => ({})), // 要点画像がある記事（写真が無い記事は、この図を小さく出す）
   ]);
+  YOUTEN = youten && typeof youten === "object" ? youten : {};
   const srcMap = Object.fromEntries(sources.map((s) => [s.id, s]));
   const prefMap = Object.fromEntries((Array.isArray(prefs) ? prefs : []).map((p) => [p.id, p]));
   news.sort(Y.byDateDesc);
@@ -264,18 +326,33 @@ async function main() {
   const chapters = visible.filter((s) => itemsOf(s.id).length);
   const quiet = visible.filter((s) => !itemsOf(s.id).length);
 
-  // ヒーロー：最新の featured 記事を1件
+  // ヒーロー：重要（featured）の記事のうち、日付がいちばん新しい1件を「注目」として出す（新着の欄からは外す）
   const top = news.find((n) => n.featured) || news[0];
   const latest = $("#hero-latest");
   if (top && latest) {
-    latest.innerHTML = `<span class="hero-latest-label">最新</span><a href="#a=${encodeURIComponent(top.id)}">${Y.esc(top.title)}</a><span class="hero-latest-m">${Y.esc(srcMap[top.ministry]?.name || "")}</span>`;
+    latest.innerHTML = `<span class="hero-latest-label">注目</span><a href="a/${encodeURIComponent(top.id)}.html">${Y.esc(top.title)}</a><span class="hero-latest-m">${Y.esc(srcMap[top.ministry]?.name || "")}</span>`;
     latest.hidden = false;
   }
 
+  // 今日の日付（記事を出さない日もあるので、号数は付けない）
+  {
+    const now = new Date(Date.now() + 9 * 3600e3);
+    const wd = "日月火水木金土"[now.getUTCDay()];
+    const el = $("#hero-issue");
+    if (el) {
+      el.innerHTML = `<span>${now.getUTCFullYear()}年${now.getUTCMonth() + 1}月${now.getUTCDate()}日（${wd}）</span>`;
+      el.hidden = false;
+    }
+  }
+
+  // これからの予定（特集の予定表から、今日以降のものを近い順に）
+  renderYotei(Array.isArray(features) ? features : []);
+
   // 新着ニュース（地方の記事は県が分かるものだけ）
   const freshSec = $("#new");
+  const inHero = latest && top ? top.id : null; // 「注目」に出した記事は新着に重ねて出さない
   const fresh = pickFresh([
-    ...news.filter((n) => n.id && n.date && n.title),
+    ...news.filter((n) => n.id && n.date && n.title && n.id !== inHero),
     ...(Array.isArray(localNews) ? localNews : []).filter((n) => n && n.id && n.date && n.title && prefMap[n.pref]),
   ]);
   const freshMore = $("#new-more");
@@ -283,7 +360,20 @@ async function main() {
     const [, m, d] = fresh.day.split("-").map(Number);
     const extra = fresh.items.length > fresh.sameDay ? "と最近の記事" : "";
     $("#new-meta").textContent = `${m}月${d}日に公開した記事${extra} · ${fresh.items.length}件`;
-    $("#new-list").innerHTML = fresh.items.map((it, i) => freshHTML(it, i, srcMap, prefMap)).join("");
+    // NEW の印：前に来たことがある人は「前回の訪問のあとに公開された記事」だけ。初めての人は最新の日の記事
+    const isNew = (it) => (V.prev ? tsOf(it) > V.prev : true);
+    $("#new-list").innerHTML = fresh.items.map((it, i) => freshHTML(it, i, srcMap, prefMap, isNew(it), i === 0)).join("");
+    if (V.prev) {
+      const all = [...news, ...(Array.isArray(localNews) ? localNews : [])];
+      const n = all.filter((it) => it && it.id && tsOf(it) > V.prev).length;
+      const p = new Date(V.prev + 9 * 3600e3);
+      const when = `${p.getUTCMonth() + 1}月${p.getUTCDate()}日`;
+      const since = $("#new-since");
+      since.innerHTML = n
+        ? `おかえりなさい。前回（${when}）から <b>${n}件</b> の記事が増えました`
+        : `おかえりなさい。前回（${when}）から新しい記事はまだありません。下の「これからの予定」や特集もどうぞ`;
+      since.hidden = false;
+    }
     const rest = fresh.items.length - FRESH_SHOW;
     if (rest > 0) {
       freshMore.textContent = `新着をすべて見る（${fresh.items.length}件）`;
@@ -316,6 +406,7 @@ async function main() {
   });
 
   setupReveal();
+  V.paint(); // 読んだ記事に「既読」の印
 
   /* スクロール → WebGL の状態 */
   const hero = $("#hero"), stream = $("#stream");
@@ -405,8 +496,8 @@ async function main() {
   // ローディングを終える（データの用意ができたら。最大 1.5 秒）
   const loaded = finishLoader();
 
-  /* WebGL（使えなければフォールバックのまま） */
-  if (!reduced && webglAvailable()) {
+  /* WebGL（2026-12 の紙面デザインでトップの 3D は使わない。戻すときは USE_3D を true に） */
+  if (USE_3D && !reduced && webglAvailable()) {
     try {
       const mod = await import("./scene3d.js");
       scene = mod.createScene({
