@@ -1,6 +1,6 @@
 /* 有権者 — 公約チェッカー（pledges.html）の組み立てと演出（ES module）
    1. data/pledges.json から「政党の章」（3D の上に重なるカード）・テーマ×党の一覧・公約の詳細を作る
-   2. 達成率・提案度はここで terms（条件ごとの判定）・limit・proposal から計算する（データに数値は書かない。式は pledgePoints / scorePledges / scoreProposals）
+   2. 達成率は terms（条件ごとの判定）と limit から、国会での行動は diet（発言・動き）からここで計算する（データに点は書かない。式は pledgePoints / dietPoints）
    3. 3D はトップと同じ仕組み（scene3d.js）。章＝政党。配色だけ PALETTES で変える（?v=a / b / c、既定 c（Royが11/9に選択））
    4. 公約の詳細は #p=<公約の id> で開くパネル（<dialog>）
    WebGL2 が使えない・動きを減らす設定のときは 3D なし（CSS の夜空と文字のエンブレム）で同じ内容を読める。 */
@@ -19,23 +19,29 @@ export const PARTY_MODEL = {
 };
 const DEFAULT_MODEL = "diet"; // 表にない党（あとで増えた党）
 
-/* ── 採点の言葉（2026-12-22 に「段階0〜4の平均」から変更。tools/build_pages.py と同じ） ── */
+/* ── 採点の言葉（tools/build_pages.py と同じ）。約束が決まったか（達成率）と、国会で動いたか（国会での行動）を別々に数える ── */
 export const STATES = [
   { pt: 100, name: "実現した", rule: "約束の条件がすべて、法律・予算・制度・政府の決定として決まった" },
   { pt: 50, name: "一部だけ実現", rule: "条件の一部だけ決まった、または選挙の前に決まっていた・「続ける」約束である" },
-  { pt: 25, name: "方向だけ進んだ", rule: "数字・期限・つくる（変える）法律や制度の名前がどれもない公約で、その方向のことが決まった" },
   { pt: 0, name: "まだ", rule: "どの条件も決まっていない（質問した・法案を出した・審議中・検討中・否決は、すべてここ）" },
 ];
 export const TERM_MARKS = { yes: { mark: "○", name: "できた" }, part: { mark: "△", name: "一部だけ" }, no: { mark: "×", name: "まだ" } };
 export const LIMITS = {
-  direction: "どこまでやれば達成かが書かれていない公約なので25点まで",
+  direction: "どこまでやれば達成かが書かれていない公約なので、進んだことがあっても達成率には入れない",
   decided: "選挙の前に決まっていた内容なので50点まで",
   keep: "「続ける」約束なので任期の終わりまでは50点まで",
 };
-export const PROPOSALS = {
-  bill: { pt: 100, name: "法案・修正案を国会に出した" },
-  paper: { pt: 50, name: "提言・要望を文書や会議で出した" },
-  none: { pt: 0, name: "質問・討論だけ、または記録なし" },
+// 国会での行動（100点）＝ 言ったか（30点）＋ 動いたか（70点）。約束に反する発言・賛否があれば半分
+export const SAYS = [
+  { days: 2, pt: 30, name: "約束に沿う発言が、2日以上ある" },
+  { days: 1, pt: 15, name: "約束に沿う発言が、1日だけある" },
+  { days: 0, pt: 0, name: "約束に沿う発言は見つからない" },
+];
+export const ACTS = {
+  bill: { pt: 70, name: "法案・修正案・予算案を国会に出した" },
+  paper: { pt: 35, name: "文書で求めた・決めた（提言、要望、閣議決定など）" },
+  vote: { pt: 35, name: "約束に沿う法案に賛成した" },
+  none: { pt: 0, name: "法案・提言・賛成は見つからない" },
 };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const isRuling = (p) => p.side === "与党";
@@ -96,32 +102,37 @@ export function variantOf(search) {
 }
 
 /* ── 計算 ──
-   公約の点：yes も part もない = 0 ／ limit が direction = 25 ／ 条件がすべて yes で limit なし = 100 ／ それ以外 = 50
-   達成率 = 公約の点の平均。提案度 = 野党だけ、proposal の点の平均（どちらも %・四捨五入） */
+   公約の点：limit が direction = null（達成率に入れない）／ yes も part もない = 0 ／ 条件がすべて yes で limit なし = 100 ／ それ以外 = 50
+   達成率 = 点のある公約の平均。国会での行動 = 全部の公約の dietPoints の平均（どちらも %・四捨五入） */
 export function pledgePoints(p) {
+  if (p && p.limit && p.limit.kind === "direction") return null;
   const ts = ((p && p.terms) || []).filter((x) => x && own(TERM_MARKS, x.met));
   if (!ts.some((x) => x.met !== "no")) return 0;
-  if (p.limit && p.limit.kind === "direction") return 25;
   return ts.every((x) => x.met === "yes") && !p.limit ? 100 : 50;
+}
+export const sayOf = (d) => SAYS.find((s) => ((d && d.say && d.say.days) || 0) >= s.days);
+export const actOf = (d) => ACTS[d && d.act && own(ACTS, d.act.kind) ? d.act.kind : "none"];
+export function dietPoints(p) {
+  const d = p && p.diet, sum = sayOf(d).pt + actOf(d).pt;
+  return d && d.against ? sum / 2 : sum;
 }
 const mean = (a) => Math.round(a.reduce((x, y) => x + y, 0) / a.length);
 export function scorePledges(list) {
-  const ps = (list || []).filter(Boolean);
-  if (!ps.length) return null;
-  const pts = ps.map(pledgePoints);
+  const all = (list || []).filter(Boolean), pts = all.map(pledgePoints).filter((x) => x !== null);
+  if (!all.length) return null;
   const count = (v) => pts.filter((x) => x === v).length;
-  return { n: ps.length, rate: mean(pts), done: count(100), part: count(50) + count(25), none: count(0) };
+  return { n: all.length, rate: pts.length ? mean(pts) : null, done: count(100), part: count(50), none: count(0), vague: all.length - pts.length };
 }
-export function scoreProposals(list) {
+export function scoreDiet(list) {
   const ps = (list || []).filter(Boolean);
   if (!ps.length) return null;
-  const ks = ps.map((p) => (own(PROPOSALS, p.proposal) ? p.proposal : "none"));
-  return { rate: mean(ks.map((k) => PROPOSALS[k].pt)), bill: ks.filter((k) => k === "bill").length, paper: ks.filter((k) => k === "paper").length };
+  const kind = (...ks) => ps.filter((p) => ks.includes(p.diet && p.diet.act && p.diet.act.kind)).length;
+  return { rate: mean(ps.map(dietPoints)), said: ps.filter((p) => sayOf(p.diet).pt).length, bill: kind("bill"), other: kind("paper", "vote"), against: ps.filter((p) => p.diet && p.diet.against).length };
 }
-// 党ごとの集計：{ all, themes: { テーマid: score|null }, proposal: 野党だけ（与党は null） }
+// 党ごとの集計：{ all, themes: { テーマid: score|null }, diet }
 export function partyStats(party, themes) {
   const ps = party.pledges || [];
-  const out = { all: scorePledges(ps), themes: {}, proposal: isRuling(party) ? null : scoreProposals(ps) };
+  const out = { all: scorePledges(ps), themes: {}, diet: scoreDiet(ps) };
   for (const t of themes) out.themes[t.id] = scorePledges(ps.filter((p) => p.theme === t.id));
   return out;
 }
@@ -129,8 +140,8 @@ export function partyStats(party, themes) {
 export function groupParties(parties) {
   const s = (parties || []).slice().sort((a, b) => (b.seats_shugiin || 0) - (a.seats_shugiin || 0));
   return [
-    { id: "ruling", name: "与党", note: "政府を動かせる立場なので、結果（達成率）だけで見ます。", parties: s.filter(isRuling) },
-    { id: "opp", name: "野党", note: "自分たちだけでは法律を通せない立場なので、達成率のほかに、案を出したか（提案度）も見ます。", parties: s.filter((p) => !isRuling(p)) },
+    { id: "ruling", name: "与党", note: "政府を動かせる立場です。政府が出した法案・予算案と、閣議で決めた方針も、与党の行動として数えます。", parties: s.filter(isRuling) },
+    { id: "opp", name: "野党", note: "自分たちだけでは法律を通せない立場なので、達成率は低く出やすくなります。国会での行動とあわせて見てください。", parties: s.filter((p) => !isRuling(p)) },
   ].filter((g) => g.parties.length);
 }
 
@@ -140,8 +151,9 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const pad2 = (n) => String(n).padStart(2, "0");
 const esc = (s) => Y.esc(s);
 const ext = (url, label) => /^https?:\/\//.test(url || "") ? `<a href="${esc(url)}" target="_blank" rel="noopener">${label}</a>` : label;
-const countText = (s) => (s ? `実現${s.done}・一部${s.part}・まだ${s.none}` : "—");
-const pct = (s) => (s ? `${s.rate}%` : "—");
+const countText = (s) => (s ? `実現${s.done}・一部${s.part}・まだ${s.none}${s.vague ? `・判定なし${s.vague}` : ""}` : "—");
+const dietText = (d) => `発言あり${d.said}・法案あり${d.bill}・提言や賛成あり${d.other}${d.against ? `・反する言動あり${d.against}` : ""}`;
+const pct = (s) => (s && s.rate !== null ? `${s.rate}%` : "—");
 
 // 数値の横の棒（色だけで伝えないよう、数値の文字を必ず並べる。棒そのものは読み上げない）
 function bar(v) {
@@ -162,7 +174,7 @@ function chapterHTML(p, i, n, st, themes) {
   const rows = themes.map((t) => {
     const s = st.themes[t.id];
     const first = (p.pledges || []).find((x) => x.theme === t.id);
-    const inner = `<span class="pc-tname">${esc(t.name)}</span>${bar(s ? s.rate : 0)}<span class="pc-val">${pct(s)}</span>`;
+    const inner = `<span class="pc-tname">${esc(t.name)}</span>${bar((s && s.rate) || 0)}<span class="pc-val">${pct(s)}</span>`;
     return `<li>${first ? `<a href="#p=${encodeURIComponent(first.id)}" aria-label="${esc(p.name)}・${esc(t.name)}：達成率 ${pct(s)}。公約の詳細をひらく">${inner}</a>` : `<span class="pc-row-none">${inner}</span>`}</li>`;
   }).join("");
   const a = st.all;
@@ -178,11 +190,11 @@ function chapterHTML(p, i, n, st, themes) {
         <p class="ch-no"><b>${pad2(i + 1)}</b> / ${pad2(n)}</p>
         <h4 class="ch-name" id="party-${id}-title">${esc(p.name)}</h4>
         <p class="pc-meta">${sideBadge(p)}<span>衆議院 ${esc(p.seats_shugiin)}議席</span>${p.side_note ? `<span class="pc-note">${esc(p.side_note)}</span>` : ""}</p>
-        <dl class="pc-scores${st.proposal ? "" : " pc-scores-one"}">
+        <dl class="pc-scores">
           <div class="pc-score-main"><dt>達成率</dt><dd>${pct(a)}</dd></div>
-          ${st.proposal ? `<div><dt>提案度</dt><dd>${pct(st.proposal)}</dd></div>` : ""}
+          <div><dt>国会での行動</dt><dd>${pct(st.diet)}</dd></div>
         </dl>
-        <p class="pc-count">公約${a ? a.n : 0}件：${countText(a)}${st.proposal ? `<br>案を出した公約：法案・修正案${st.proposal.bill}件、提言・要望${st.proposal.paper}件` : ""}</p>
+        <p class="pc-count">公約${a ? a.n : 0}件：${countText(a)}${st.diet ? `<br>国会での行動があった公約（件）：${dietText(st.diet)}` : ""}</p>
         <ul class="pc-themes" aria-label="テーマごとの達成率">${rows}</ul>
         <p class="pc-man">${p.manifesto ? `公約の出典：${ext(p.manifesto.url, `「${esc(p.manifesto.title)}」 ↗`)}` : ""}</p>
       </div>
@@ -194,8 +206,8 @@ function chapterHTML(p, i, n, st, themes) {
 function cellLink(p, t, s) {
   const first = (p.pledges || []).find((x) => x.theme === t.id);
   if (!first || !s) return `<span class="pc-cell pc-cell-none">公約なし</span>`;
-  return `<a class="pc-cell" href="#p=${encodeURIComponent(first.id)}" aria-label="${esc(p.name)}・${esc(t.name)}：達成率 ${s.rate}%、公約${s.n}件。詳細をひらく">
-    <span class="pc-pct">${s.rate}%</span>${bar(s.rate)}<span class="pc-n">${countText(s)}</span></a>`;
+  return `<a class="pc-cell" href="#p=${encodeURIComponent(first.id)}" aria-label="${esc(p.name)}・${esc(t.name)}：達成率 ${pct(s)}、公約${s.n}件。詳細をひらく">
+    <span class="pc-pct">${pct(s)}</span>${bar(s.rate || 0)}<span class="pc-n">${countText(s)}</span></a>`;
 }
 function compareHTML(groups, stats, themes) {
   const parties = groups.flatMap((g) => g.parties);
@@ -204,37 +216,50 @@ function compareHTML(groups, stats, themes) {
   const head = parties.map((p) => `<th scope="col"${edge(p)}><span class="pc-th-name">${esc(p.short || p.name)}</span></th>`).join("");
   const body = themes.map((t) => `<tr><th scope="row">${esc(t.name)}</th>${parties.map((p) => `<td${edge(p)}>${cellLink(p, t, stats[p.id].themes[t.id])}</td>`).join("")}</tr>`).join("");
   const all = parties.map((p) => `<td${edge(p)}><span class="pc-total">${pct(stats[p.id].all)}</span><span class="pc-sub">${countText(stats[p.id].all)}</span></td>`).join("");
-  const prop = parties.map((p) => {
-    const s = stats[p.id].proposal;
-    return `<td${edge(p)}>${s ? `<span class="pc-total">${pct(s)}</span><span class="pc-sub">法案${s.bill}・提言${s.paper}</span>` : `<span class="pc-sub">与党は結果だけで見る</span>`}</td>`;
+  const diet = parties.map((p) => {
+    const s = stats[p.id].diet;
+    return `<td${edge(p)}><span class="pc-total">${pct(s)}</span><span class="pc-sub">${s ? dietText(s) : ""}</span></td>`;
   }).join("");
   const table = `<div class="pc-table-wrap"><table class="pc-table">
     <caption class="pc-vh">テーマ×党の達成率。セルを押すと、その党・テーマの公約の詳細がひらきます。</caption>
     <thead><tr><td></td>${top}</tr><tr><th scope="col">テーマ</th>${head}</tr></thead>
     <tbody>${body}</tbody>
-    <tfoot><tr><th scope="row">達成率（全体）</th>${all}</tr><tr><th scope="row">提案度</th>${prop}</tr></tfoot>
+    <tfoot><tr><th scope="row">達成率（全体）</th>${all}</tr><tr><th scope="row">国会での行動（全体）</th>${diet}</tr></tfoot>
   </table></div>`;
   const stack = groups.map((g) => `<h3 class="pc-stack-group">${g.name}</h3>` + g.parties.map((p) => {
     const st = stats[p.id], a = st.all;
     const rows = themes.map((t) => `<li><span class="pc-stack-t">${esc(t.name)}</span>${cellLink(p, t, st.themes[t.id])}</li>`).join("");
     return `<section class="pc-stack-party" aria-labelledby="stack-${esc(p.id)}">
       <h4 id="stack-${esc(p.id)}">${esc(p.name)}</h4>
-      <p class="pc-stack-all">達成率 <b>${pct(a)}</b>（${countText(a)}）${st.proposal ? `<br>提案度 <b>${pct(st.proposal)}</b>（法案${st.proposal.bill}・提言${st.proposal.paper}）` : ""}</p>
+      <p class="pc-stack-all">達成率 <b>${pct(a)}</b>（${countText(a)}）${st.diet ? `<br>国会での行動 <b>${pct(st.diet)}</b>（${dietText(st.diet)}）` : ""}</p>
       <ul>${rows}</ul></section>`;
   }).join("")).join("");
   return table + `<div class="pc-stack">${stack}</div>`;
 }
 
+/* 国会での行動：言ったか・動いたか。根拠の発言は会議録から原文のまま短く引く */
+function dietHTML(d, pt) {
+  if (!d) return "";
+  const say = sayOf(d), act = actOf(d), full = say.pt + act.pt;
+  const quotes = ((d.say && d.say.items) || []).map((x) => `<span class="pc-say"${x.v === "against" ? ' data-v="against"' : ""}>${x.v === "against" ? "<b>約束に反する発言</b>" : ""}「${esc(x.quote)}」<span class="pc-say-src">${esc(x.who)}・${ext(x.url, `${fmtDay(x.date)} ${esc(x.meeting)} ↗`)}</span></span>`).join("");
+  const src = d.act && d.act.src ? `（${ext(d.act.src.url, `${esc(d.act.src.title)} ↗`)}）` : "";
+  return `<p class="pc-stage-now">国会での行動の点：<b>${pt}</b>点（言った${say.pt}＋動いた${act.pt}${d.against ? `＝${full}点の半分` : ""}）</p>
+    <ul class="pc-terms pc-diet" aria-label="国会での行動の判定">
+      <li data-met="${say.pt ? "yes" : "no"}"><span class="pc-term-mark">言ったか</span><span class="pc-term-body"><span class="pc-term-text">${say.name}</span>${quotes}</span></li>
+      <li data-met="${act.pt ? "yes" : "no"}"><span class="pc-term-mark">動いたか</span><span class="pc-term-body"><span class="pc-term-text">${act.name}</span>${d.act && d.act.note ? `<span class="pc-term-note">${esc(d.act.note)}${src}</span>` : ""}</span></li>
+    </ul>${d.against ? `<p class="pc-limit"><b>約束に反する言動があるので半分</b>：${esc(d.against.note)}${d.against.src ? `（${ext(d.against.src.url, `${esc(d.against.src.title)} ↗`)}）` : ""}</p>` : ""}${(d.notes || []).map((n) => `<p class="pc-limit"><b>点に入れなかった言動</b>：${esc(n.note)}（${ext(n.src.url, `${esc(n.src.title)} ↗`)}）</p>`).join("")}`;
+}
+
 /* 条件ごとの判定（記号＋文字。色だけに頼らない） */
 function termsHTML(pl) {
   const pt = pledgePoints(pl), state = STATES.find((s) => s.pt === pt);
+  const now = pt === null ? "達成率：<b>判定なし</b>" : `達成率の点：<b>${pt}</b>点（${state.name}）`;
   const items = (pl.terms || []).filter((x) => x && own(TERM_MARKS, x.met)).map((x) => {
     const m = TERM_MARKS[x.met];
     return `<li data-met="${x.met}"><span class="pc-term-mark"><b aria-hidden="true">${m.mark}</b>${m.name}</span><span class="pc-term-body"><span class="pc-term-text">${esc(x.text)}</span><span class="pc-term-note">${esc(x.note)}${x.src ? `（${ext(x.src.url, `${esc(x.src.title)} ↗`)}）` : ""}</span></span></li>`;
   }).join("");
   const lim = pl.limit && own(LIMITS, pl.limit.kind) ? `<p class="pc-limit"><b>${LIMITS[pl.limit.kind]}</b>：${esc(pl.limit.note)}${pl.limit.src ? `（${ext(pl.limit.src.url, `${esc(pl.limit.src.title)} ↗`)}）` : ""}</p>` : "";
-  const prop = own(PROPOSALS, pl.proposal) ? `<p class="pc-prop"><span>この党の提案</span>${PROPOSALS[pl.proposal].name}（提案度 ${PROPOSALS[pl.proposal].pt}点）</p>` : "";
-  return `<p class="pc-stage-now"><b>${pt}</b>点：${state.name}</p><ul class="pc-terms" aria-label="約束の条件ごとの判定">${items}</ul>${lim}${prop}`;
+  return `<p class="pc-stage-now">${now}</p><ul class="pc-terms" aria-label="約束の条件ごとの判定">${items}</ul>${lim}${dietHTML(pl.diet, dietPoints(pl))}`;
 }
 
 function pledgeHTML(pl, selected) {
@@ -280,7 +305,7 @@ function setupDetail(data, onToggle) {
     body.innerHTML = `
       <p class="pc-d-kicker">${esc(party.name)} ${sideBadge(party)}<span>・</span>${esc(themeName[pledge.theme] || pledge.theme)}</p>
       <h2 class="pc-d-title" id="pc-detail-title">${esc(party.short || party.name)}の「${esc(themeName[pledge.theme] || "")}」の公約</h2>
-      <p class="pc-d-score">このテーマの達成率 <b>${pct(s)}</b>（公約${s ? s.n : 0}件の点の平均）</p>
+      <p class="pc-d-score">このテーマの達成率 <b>${pct(s)}</b>（公約${s ? s.n : 0}件${s && s.vague ? `、うち${s.vague}件は判定なし` : ""}）</p>
       ${data._dummy ? `<p class="pc-dummy-inline">ダミーデータです（実在の公約・行動ではありません）</p>` : ""}
       ${group.map((x) => pledgeHTML(x, x.id === id && group.length > 1)).join("")}`;
     if (!dlg.open) {
@@ -368,7 +393,10 @@ async function main() {
   // 一覧・比較
   $("#compare-body").innerHTML = compareHTML(groups, stats, themes);
 
-  // 達成率の決め方（点の表）
+  // 点の決め方（2つの表と、2回の判定の一致率）
+  const ck = data.diet_check;
+  $("#method-agree").textContent = ck ? `${ck.excerpts}件を判定し、2回の答えが同じだったのは${ck.agree}%でした` : "";
+  $("#method-diet").innerHTML = [...SAYS.map((s) => ["言ったか", s]), ...Object.values(ACTS).map((s) => ["動いたか", s])].map(([k, s]) => `<tr><th scope="row">${s.pt}点</th><td><b>${k}</b></td><td>${s.name}</td></tr>`).join("");
   $("#method-stages").innerHTML = STATES.map((s) => `<tr><th scope="row">${s.pt}点</th><td><b>${s.name}</b></td><td>${s.rule}</td></tr>`).join("");
 
   let scene = null;
