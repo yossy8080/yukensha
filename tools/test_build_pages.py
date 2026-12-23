@@ -269,22 +269,37 @@ class TestBuiltSite(unittest.TestCase):
             self.assertEqual(t.count(f"<!-- {name}:END -->"), 1)
 
     def test_pledge_points(self):
-        """公約の点：すべて○で100、一部だけ・選挙前に決定・「続ける」は50、方向だけの公約は25、審議中や否決（×だけ）は0。"""
+        """公約の点：すべて○で100、一部だけ・選挙前に決定・「続ける」は50、方向だけの公約は判定なし、審議中や否決（×だけ）は0。"""
         def p(*met, **kw):
             return {"terms": [{"text": "x", "met": m} for m in met], **kw}
         self.assertEqual(bp.pledge_points(p("yes", "yes")), 100)
         self.assertEqual(bp.pledge_points(p("yes", "no")), 50)
         self.assertEqual(bp.pledge_points(p("part")), 50)
-        self.assertEqual(bp.pledge_points(p("yes", limit={"kind": "direction"})), 25)
-        self.assertEqual(bp.pledge_points(p("no", limit={"kind": "direction"})), 0)
+        self.assertIsNone(bp.pledge_points(p("yes", limit={"kind": "direction"})))
+        self.assertIsNone(bp.pledge_points(p("no", limit={"kind": "direction"})))
         self.assertEqual(bp.pledge_points(p("yes", limit={"kind": "keep"})), 50)
         self.assertEqual(bp.pledge_points(p("no", limit={"kind": "decided"})), 0)
         self.assertEqual(bp.pledge_points({}), 0)
         self.assertEqual(bp.theme_rate([p("yes"), p("no")]), 50)
         self.assertEqual(bp.theme_rate([p("part"), p("no")]), 25)
+        self.assertEqual(bp.theme_rate([p("yes"), p("yes", limit={"kind": "direction"})]), 100)  # 判定なしは平均に入れない
+        self.assertIsNone(bp.theme_rate([p("yes", limit={"kind": "direction"})]))
+
+    def test_diet_points(self):
+        """国会での行動：言ったか30・15・0 ＋ 動いたか70・35・0。反する言動があれば半分。発言の日数が多くても増えない。"""
+        def p(days, kind, **kw):
+            return {"diet": {"say": {"days": days, "items": []}, "act": {"kind": kind}, **kw}}
+        self.assertEqual(bp.diet_points(p(2, "bill")), 100)
+        self.assertEqual(bp.diet_points(p(9, "bill")), 100)
+        self.assertEqual(bp.diet_points(p(1, "paper")), 50)
+        self.assertEqual(bp.diet_points(p(0, "vote")), 35)
+        self.assertEqual(bp.diet_points(p(0, "none")), 0)
+        self.assertEqual(bp.diet_points(p(1, "bill", against={"note": "x"})), 42.5)
+        self.assertEqual(bp.diet_points({}), 0)
+        self.assertEqual(bp.diet_rate([p(2, "bill"), p(1, "bill", against={"note": "x"})]), 71)  # 71.25
 
     def test_pledge_data(self):
-        """公約データの形：条件と理由がある、上限には根拠、提案度は野党だけ、法案の100点には法案・修正の記録がある。"""
+        """公約データの形：条件と理由がある、上限には根拠、国会での行動は全部の党にあり、発言には会議録の、動きには公式の出典がある。"""
         data = json.loads((ROOT / "data" / "pledges.json").read_text(encoding="utf-8"))
         for party in data["parties"]:
             for pl in party["pledges"]:
@@ -298,9 +313,21 @@ class TestBuiltSite(unittest.TestCase):
                     self.assertTrue(pl["limit"]["note"], pl["id"])
                     if pl["limit"]["kind"] == "decided":
                         self.assertTrue(pl["limit"]["src"]["url"].startswith("https://"), pl["id"])
-                self.assertEqual("proposal" in pl, party["side"] == "野党", pl["id"])
-                if pl.get("proposal") == "bill":
-                    self.assertTrue(any(re.search("法案|修正案|改正案", a["text"]) for a in pl["actions"]), pl["id"])
+                self.assertNotIn("proposal", pl, pl["id"])
+                d = pl["diet"]
+                self.assertIn(d["act"]["kind"], bp.ACTS, pl["id"])
+                self.assertEqual(d["act"]["kind"] != "none", "src" in d["act"], pl["id"])
+                self.assertIn(d["say"]["days"], (0, 1, 2), pl["id"])
+                own = [x for x in d["say"]["items"] if x["v"] == "for"]
+                self.assertEqual(len({x["date"] for x in own}), d["say"]["days"], pl["id"])
+                for x in d["say"]["items"]:
+                    self.assertTrue(x["quote"] and x["who"], pl["id"])
+                    self.assertGreaterEqual(x["date"], data["election"]["date"], pl["id"])
+                    self.assertTrue(x["url"].startswith("https://kokkai.ndl.go.jp/txt/"), pl["id"])
+                for n in d.get("notes", []) + ([d["against"]] if "against" in d else []):
+                    self.assertTrue(n["note"] and n["src"]["url"].startswith("https://"), pl["id"])
+                if d["act"]["kind"] != "none":
+                    self.assertTrue(d["act"]["note"] and d["act"]["src"]["url"].startswith("https://"), pl["id"])
                 for a in pl["actions"]:
                     self.assertTrue(a["src"]["url"].startswith("https://"), pl["id"])
 

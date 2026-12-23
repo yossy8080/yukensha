@@ -19,7 +19,7 @@
    - 地方の下書き（`"scope": "local"`）は `data/local_news.json` に入る（下の「地方（都道府県）」を参照）
 
 ## フォルダ
-- `index.html` トップ（夜の海と天の川のスクロールページ。府省ごとの章 → 物体をひらくと記事ビュー） / `ministries.html` 省庁別 / `local.html` 地方（3D の日本地図から都道府県を選ぶと、その県の記事が並ぶ。`?p=県id` でその県を直接開ける。下の「地方（都道府県）」を参照） / `pledges.html` 公約チェッカー（直近の衆院選で各党が約束したことと、その後の行動・達成率。点は公約の条件 `terms` の met＝yes/part/no と `limit`・`proposal` から計算し、式は `assets/pledges.js` と `tools/build_pages.py` の2か所で同じにする。`data/pledges.json` から `assets/pledges.js` + `pledges.css` で組み立てる。`#p=公約id` で詳細を直接開ける。3D の配色は `?v=a/b/c` の試作。いちばん下の「公約の一覧（文字だけで見る）」は検索用に build_pages.py が `<!-- STATIC-PLEDGES -->` のあいだに入れる） / `opinion.html` オピニオン（準備中） / `about.html` このサイトについて
+- `index.html` トップ（夜の海と天の川のスクロールページ。府省ごとの章 → 物体をひらくと記事ビュー） / `ministries.html` 省庁別 / `local.html` 地方（3D の日本地図から都道府県を選ぶと、その県の記事が並ぶ。`?p=県id` でその県を直接開ける。下の「地方（都道府県）」を参照） / `pledges.html` 公約チェッカー（直近の衆院選で各党が約束したことと、その後の行動。点は2つ：達成率＝公約の条件 `terms` の met＝yes/part/no と `limit`（direction は判定なし）、国会での行動＝ `diet` の say（沿う発言のあった日数、2まで）と act（bill/paper/vote/none）、against があれば半分。式は `assets/pledges.js` と `tools/build_pages.py` の2か所で同じにする。`data/pledges.json` から `assets/pledges.js` + `pledges.css` で組み立てる。`#p=公約id` で詳細を直接開ける。3D の配色は `?v=a/b/c` の試作。いちばん下の「公約の一覧（文字だけで見る）」は検索用に build_pages.py が `<!-- STATIC-PLEDGES -->` のあいだに入れる） / `opinion.html` オピニオン（準備中） / `about.html` このサイトについて
   - `assets/home.js` + `home.css` トップの組み立て・スクロール演出 / `assets/hall.js` + `hall.css` 記事ビュー（`index.html#m=府省id`、`#a=記事id` で直接開ける）
   - 3D（Three.js r170 を CDN から。WebGL2 が使えない・読み込みに失敗・「動きを減らす」設定のときは CSS の明朝1文字のエンブレムに切り替わる）
     - `assets/scene3d.js` 全体のまとめ（カメラ・スクロールとの対応・クリック判定）
