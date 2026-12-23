@@ -295,7 +295,7 @@ main#top { counter-reset: men; }
 .tk-h2, .ap-h2, .section-title { border-bottom-color: var(--fg); }
 .tk-h2::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; background: var(--ai); vertical-align: .15em; }
 
-/* ── 府省のカード：右上に府省の1文字（藍の枠の札）。押すとその府省の記事がひらく ── */
+/* ── 府省のカード：右上に府省のアイコン（藍の枠の札。絵は ministry-icons.js、無い府省は漢字1文字）。押すとその府省の記事がひらく ── */
 .chapter, html.webgl .chapter { position: relative; }
 .ch-visual { display: block !important; position: absolute !important; top: 18px; right: 18px; width: 58px; height: 58px; z-index: 2; order: 0; }
 .ch-anchor, html .ch-anchor { position: static !important; width: 58px !important; height: 58px !important; margin: 0 !important; }
@@ -310,6 +310,13 @@ main#top { counter-reset: men; }
 }
 .emblem-hit:hover .emblem-fallback, html:not(.webgl) .emblem-hit:hover .emblem-fallback { background: var(--ai) !important; filter: none !important; }
 .emblem-hit:hover .emblem-fallback span, html:not(.webgl) .emblem-hit:hover .emblem-fallback span { color: #fff !important; }
+.m-icon { display: block; width: 42px; height: 42px; color: var(--ai); fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.m-icon .t { fill: currentColor; fill-opacity: .16; stroke: none; }
+.m-icon .g { fill: currentColor; fill-opacity: .16; stroke-width: 1.8; }
+.m-icon .s { fill: currentColor; }
+.m-icon .h { fill: var(--card-bg); }
+.emblem-hit:hover .m-icon { color: #fff; }
+.emblem-hit:hover .m-icon .h { fill: var(--ai); }
 .ch-card { border-top: 3px solid var(--fg); }
 .ch-name { padding-right: 70px; }
 .ch-card .ch-count { padding-right: 70px; }
