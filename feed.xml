@@ -5,8 +5,17 @@
   <link rel="alternate" type="text/html" href="https://yukensha.com/"/>
   <link rel="self" type="application/atom+xml" href="https://yukensha.com/feed.xml"/>
   <id>https://yukensha.com/</id>
-  <updated>2026-12-26T22:29:53+09:00</updated>
+  <updated>2026-12-27T15:03:11+09:00</updated>
   <author><name>有権者</name><uri>https://yukensha.com/</uri></author>
+  <entry>
+    <title>マイナポータルの不正アクセス：自分は対象？止まっている手続きと再開はいつ？（12月27日時点）</title>
+    <link rel="alternate" type="text/html" href="https://yukensha.com/t/myna-fusei-access.html"/>
+    <id>https://yukensha.com/t/myna-fusei-access.html</id>
+    <published>2026-12-27T15:03:11+09:00</published>
+    <updated>2026-12-27T15:03:11+09:00</updated>
+    <category term="特集"/>
+    <summary>デジタル庁は2026年12月25日、マイナポータルから使う電子申請のシステムなどが不正アクセスを受け、約30万人分の個人情報が外部に漏れた可能性があると発表しました。引越し、パスポート、年金などのオンライン申請は12月19日から止まっています。このページでは、自分が対象かどうかの知らせ方、止まっている手続きと代わりの方法、再開の見通し、確定申告への影響を、12月27日時点の公式ページをもとにまとめます。</summary>
+  </entry>
   <entry>
     <title>2025年の政治資金、全国の収入は2,021億円　前年より3.7％増</title>
     <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-25-soumu-seiji-shikin-r7-zenkoku.html"/>
