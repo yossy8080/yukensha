@@ -476,5 +476,6 @@
   {"term": "地域差指数", "aliases": [], "yomi": "ちいきさしすう", "short": "1人当たりの医療費の地域差を表す指標。人口の年齢構成の違いを補正し、全国平均を1として表す。", "src_name": "厚生労働省「医療費の地域差分析」", "src_url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iryouhoken/database/iryomap/index.html"},
   {"term": "質問主意書", "aliases": [], "yomi": "しつもんしゅいしょ", "short": "国会議員が、国会の開会中に議長を通して内閣に出す質問の文書。内閣は受け取ってから原則7日以内に「答弁書」で答える。", "src_name": "参議院「国会の基礎知識」", "src_url": "https://www.sangiin.go.jp/jpn/shiryo/kiso/syuisyo.html"},
   {"term": "特定都市河川", "aliases": [], "yomi": "とくていとしかせん", "short": "浸水の被害を減らすため、法律にもとづいて指定される川。流域で一定の広さ以上の土地を舗装するときなどに、雨水対策が義務になる。", "src_name": "国土交通省「特定都市河川」", "src_url": "https://www.mlit.go.jp/river/kasen/tokuteitoshikasen/"},
-  {"term": "再審", "aliases": ["再審請求"], "yomi": "さいしん", "short": "確定した有罪判決について、無罪を言い渡すべき新しい証拠が見つかったときなどに、裁判をやり直す手続き。", "src_name": "法務省（協議会の議事録）", "src_url": "https://www.moj.go.jp/content/001409593.pdf"}
+  {"term": "再審", "aliases": ["再審請求"], "yomi": "さいしん", "short": "確定した有罪判決について、無罪を言い渡すべき新しい証拠が見つかったときなどに、裁判をやり直す手続き。", "src_name": "法務省（協議会の議事録）", "src_url": "https://www.moj.go.jp/content/001409593.pdf"},
+  {"term": "外国為替平衡操作", "aliases": ["為替介入"], "yomi": "がいこくかわせへいこうそうさ", "short": "為替相場が短い間に大きく動くなど不安定なときに、相場の安定を目的として、通貨当局が市場で円やドルなどを売り買いすること。", "src_name": "財務省", "src_url": "https://www.mof.go.jp/policy/international_policy/reference/feio/index.html"}
 ]
