@@ -205,6 +205,7 @@ Google が記事を1件ずつ検索に出せるように、記事ごとに本文
   3. 管理ページ（`python tools/review_server.py` → 下書きタブ）の各下書きに「この記事の要点（公開すると記事に付きます）」として画像が出る（押すと原寸）。画像が無い下書きには出ない
   4. 「公開する」を押すと、その下書きの図データが `drafts/youten_drafts.json` から `data/youten.json` に移り（同じ id は上書き。書き直しの公開も同じ）、いつもどおり `a/img/` に画像ができて公開のコミットに入る。「公開しない」にした下書きの図データは消える。`drafts/youten_drafts.json` が無い・壊れていても公開は止まらない
 - テスト：`python -m unittest tools/test_build_youten.py tools/test_review_server_security.py`
+- **特集にも付く**：図データは `data/youten_features.json`（`{"slug": {...}}`。形は記事と同じ）、画像は `t/img/<slug>-youten.webp`。新しい特集は `drafts/youten_features/<slug>.json`（図データ1件だけ）を書いてから `python tools/publish_feature.py <slug>` で公開すると、画像も一緒に付く（無い・作れないときは注意が出て、特集の公開は続く）
 - 記事のページ（`a/`）では見出しのすぐ下（押すと画像だけを開く）、`index.html#a=…`・`local.html#a=…` の記事ビューでも同じ場所に出る（`data/youten.json` にある記事だけ）
 
 ## ルール

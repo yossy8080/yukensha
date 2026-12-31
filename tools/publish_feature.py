@@ -4,6 +4,8 @@
         python tools/publish_feature.py <slug> --no-push  コミットまで（push と IndexNow はしない）
   1. drafts/features/<slug>.json を読む（形を確かめる。おかしければ何も変えずに止まる）
   2. data/features.json に入れる（同じ slug があれば置きかえ。published_at は最初のまま、updated_at を今に）
+     要点画像の図データ drafts/youten_features/<slug>.json があれば data/youten_features.json に入れ、t/img/ に画像を作る
+     （図データがおかしい・画像が作れないときは注意を出して、特集の公開は続ける）
   3. build_pages.build() で t/ ・sitemap.xml・feed.xml を作り直す
   4. git add data/features.json t sitemap.xml feed.xml → commit「特集を公開：<題名>」→ push（git の見つけ方・push は review_server.py と同じ）
   5. push できたら IndexNow で知らせる（tools/indexnow.py。失敗しても公開は止めない）
@@ -67,6 +69,27 @@ def merge(features: list, d: dict, now: str, w3c=None):
     return out, old is not None
 
 
+def add_youten(slug: str, root: Path) -> list:
+    """特集の要点画像を作る。困ったことがあれば文で返す（公開は止めない）。"""
+    dst = root / "data" / "youten_features.json"
+    src = root / "drafts" / "youten_features" / f"{slug}.json"
+    try:
+        by = load_tool("build_youten")
+        data = read(dst, {})
+        if src.is_file():
+            e = read(src, None)
+            by.check_entry(slug, e)
+            if data.get(slug) != e:
+                data[slug] = e
+                write(dst, data)
+        if slug not in data:
+            return [f"（注意：要点画像がありません。drafts/youten_features/{slug}.json に図データを書いて、もう一度公開すると付きます）"]
+        r = by.build_features(root, only=slug, log=lambda s: None)
+        return [f"（注意：要点画像を作れませんでした：{why}）" for _, why in r["errors"]]
+    except Exception as ex:
+        return [f"（注意：要点画像を作れませんでした：{type(ex).__name__}: {ex}）"]
+
+
 def publish(slug: str, root=ROOT, push=True, now=None) -> str:
     """特集を1件公開する。結果をやさしい日本語で返す。形がおかしいときは ValueError。"""
     root = Path(root)
@@ -87,6 +110,7 @@ def publish(slug: str, root=ROOT, push=True, now=None) -> str:
     before = path.read_bytes() if path.exists() else None
     features, updated = merge(features, d, now, bp.W3C)
     write(path, features)
+    notes = add_youten(slug, root)
     try:
         result = bp.build(root)
     except Exception as e:  # 作り直せない特集は入れない（元の data/features.json に戻す。ほかの記事の公開を止めないため）
@@ -98,7 +122,7 @@ def publish(slug: str, root=ROOT, push=True, now=None) -> str:
         raise ValueError(f"ページを作れませんでした（data/features.json は元に戻しました）: {type(e).__name__}: {e}")
     if not (root / "t" / f"{slug}.html").is_file():
         raise ValueError("t/ のページができませんでした（題名・published_at を確かめてください）")
-    lines = [f"特集を{'書き直し' if updated else '公開'}しました：{d['title']}（t/{slug}.html）"]
+    lines = [f"特集を{'書き直し' if updated else '公開'}しました：{d['title']}（t/{slug}.html）"] + notes
 
     rs = load_tool("review_server")  # git の見つけ方（Hermes に付いている git も探す）と git() をそのまま使う
     rs.ROOT = root
@@ -107,6 +131,8 @@ def publish(slug: str, root=ROOT, push=True, now=None) -> str:
     # a/ は記事ページの「この話題をくわしく（特集）」が変わるため、llms.txt は特集の一覧が変わるため
     paths = ("data/features.json", "index.html", "t", "a", "sitemap.xml", "feed.xml", "llms.txt")
     paths = tuple(p for p in paths if p != "index.html" or (root / p).is_file())  # トップの特集リンクも変わる
+    if (root / "data" / "youten_features.json").is_file():
+        paths += ("data/youten_features.json",)
     code, out = rs.git("add", "-A", "--", *paths)
     if code != 0:
         return "\n".join(lines + [f"（git add できませんでした：{out[-200:]}）"])

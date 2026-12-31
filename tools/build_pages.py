@@ -479,6 +479,17 @@ def youten_html(it) -> str:
             ' loading="eager" decoding="async"></a><figcaption>この記事の要点（タップで拡大）</figcaption></figure>')
 
 
+def feature_youten_src(slug) -> str:
+    return f"/t/img/{slug}-youten.webp"
+
+
+def feature_youten_html(f) -> str:
+    """特集の要点画像（tools/build_youten.py が作った t/img/<slug>-youten.webp）。"""
+    src = esc(feature_youten_src(f["slug"]))
+    return (f'<figure class="youten"><a href="{src}"><img src="{src}" width="1600" height="900" alt="{esc(f.get("lead") or f.get("title"))}"'
+            ' loading="eager" decoding="async"></a><figcaption>この特集の要点（タップで拡大）</figcaption></figure>')
+
+
 def share_html(url: str, title: str, what: str = "この記事") -> str:
     """共有ボタン（LINE・X・リンクのコピー・スマホの共有メニュー）。押した数などは集めない。"""
     u, t = quote(url, safe=""), quote(title, safe="")
@@ -1257,13 +1268,15 @@ def faq_html(rows) -> str:
     return f'<section class="tk-sec tk-faq" aria-labelledby="tk-faq"><h2 class="tk-h2" id="tk-faq">よくある質問</h2>{qa}</section>'
 
 
-def feature_page(f, ctx: Ctx, related=(), words=()) -> str:
+def feature_page(f, ctx: Ctx, related=(), words=(), youten=False) -> str:
     """t/<slug>.html：特集のページ（記事のページと同じ見た目の系統）。"""
     slug = f["slug"]
     canonical = f"{SITE}/t/{slug}.html"
     title = f"{f.get('title', '')}｜有権者"
     desc = short_desc(f.get("lead") or f.get("title"))
     up = updated_of(f)
+    og = abs_url(feature_youten_src(slug)) if youten else OG_DEFAULT
+    fig = f"\n  {feature_youten_html(f)}" if youten else ""
     crumbs = [("有権者", SITE + "/"), ("特集", SITE + "/t/"), (f.get("title", ""), canonical)]
     art_ld = {
         "@context": "https://schema.org",
@@ -1272,7 +1285,7 @@ def feature_page(f, ctx: Ctx, related=(), words=()) -> str:
         "description": desc,
         "datePublished": f["published_at"],
         "dateModified": up,
-        "image": [OG_DEFAULT],
+        "image": [og],
         "author": PUBLISHER,
         "publisher": PUBLISHER,
         "mainEntityOfPage": {"@type": "WebPage", "@id": canonical},
@@ -1292,7 +1305,7 @@ def feature_page(f, ctx: Ctx, related=(), words=()) -> str:
 <article class="item tk-body">
   <p class="kicker"><span class="tk-label">特集</span><span>最終更新 <time datetime="{esc(up)}">{ymd(up)}</time></span></p>
   <h1 class="headline">{esc(f.get("title"))}</h1>
-  <p class="summary tk-lead">{esc(f.get("lead"))}</p>
+  <p class="summary tk-lead">{esc(f.get("lead"))}</p>{fig}
   {toc_html}
   {"".join(section_html(sid, s) for sid, s in secs)}
   {tl}
@@ -1306,15 +1319,17 @@ def feature_page(f, ctx: Ctx, related=(), words=()) -> str:
   <p class="ap-actions"><a class="ap-btn" href="/t/">ほかの特集</a><a class="ap-btn" href="/a/">すべての記事</a></p>
 </nav>
 </div>"""
-    return page(title=title, desc=desc, canonical=canonical, og_type="article", og_image=OG_DEFAULT,
-                ld=[art_ld, crumbs_ld(crumbs)], body=body, current="tokushu", glossary=True)
+    return page(title=title, desc=desc, canonical=canonical, og_type="article", og_image=og,
+                ld=[art_ld, crumbs_ld(crumbs)], body=body, current="tokushu", glossary=True, tw_image=youten)
 
 
-def t_index_page(features) -> str:
+def t_index_page(features, youten=()) -> str:
     """t/index.html：特集の一覧（新しい順）。まだ1件も無いときは検索に出さない（noindex）。"""
     canonical = SITE + "/t/"
     crumbs = [("有権者", SITE + "/"), ("特集", canonical)]
-    lis = "".join(f'\n<li class="ml-item"><p class="kicker"><span class="tk-label">特集</span><span>最終更新 <time datetime="{esc(updated_of(f))}">{ymd(updated_of(f))}</time></span></p>'
+    thumbs = {f["slug"]: (f'<a class="ml-thumb" href="/t/{esc(f["slug"])}.html" tabindex="-1" aria-hidden="true"><img src="{esc(feature_youten_src(f["slug"]))}" width="1600" height="900" alt="" loading="lazy" decoding="async"></a>'
+                          if f["slug"] in youten else "") for f in features}
+    lis = "".join(f'\n<li class="ml-item{" has-thumb" if thumbs[f["slug"]] else ""}">{thumbs[f["slug"]]}<p class="kicker"><span class="tk-label">特集</span><span>最終更新 <time datetime="{esc(updated_of(f))}">{ymd(updated_of(f))}</time></span></p>'
                   f'<h2 class="ml-title"><a href="/t/{esc(f["slug"])}.html">{esc(f.get("title"))}</a></h2>'
                   f'<p class="ml-sum">{esc(f.get("lead"))}</p></li>' for f in features)
     listing = f'<ol class="ml-list">{lis}\n</ol>' if features else '<p class="empty">特集はまだありません。準備ができたらここに並びます。</p>'
@@ -1396,9 +1411,11 @@ def feed(items, ctx: Ctx, features=()) -> str:
 """
 
 
-def sitemap(items, extra=(), youten=(), skip=()) -> str:
+def sitemap(items, extra=(), youten=(), skip=(), images=None) -> str:
     """決まったページ + /a/ + 全記事 + extra（[(パス, lastmod)]：/m/・/p/・/g/ とその中のページ）。
-    youten（要点画像のある記事の id）の記事には <image:image>（画像サイトマップ）を付ける。skip（記事 id）の記事は入れない（noindex の薄い記事）。"""
+    youten（要点画像のある記事の id）の記事には <image:image>（画像サイトマップ）を付ける。skip（記事 id）の記事は入れない（noindex の薄い記事）。
+    images は extra のページの画像（{パス: 画像のパス}：特集の要点画像）。"""
+    images = images or {}
     urls = [f"  <url><loc>{SITE}{p}</loc></url>" for p in FIXED_PAGES]
     newest = latest(items)
     urls.append(f"  <url><loc>{SITE}/a/</loc>" + (f"<lastmod>{newest}</lastmod>" if newest else "") + "</url>")
@@ -1409,7 +1426,8 @@ def sitemap(items, extra=(), youten=(), skip=()) -> str:
         img = f"<image:image><image:loc>{esc(abs_url(youten_src(it['id'])))}</image:loc></image:image>" if it["id"] in youten else ""
         urls.append(f"  <url><loc>{SITE}/a/{esc(it['id'])}.html</loc>" + (f"<lastmod>{esc(lm)}</lastmod>" if lm else "") + img + "</url>")
     for path, lm in extra:
-        urls.append(f"  <url><loc>{esc(SITE + path)}</loc>" + (f"<lastmod>{esc(lm)}</lastmod>" if lm else "") + "</url>")
+        img = f"<image:image><image:loc>{esc(abs_url(images[path]))}</image:loc></image:image>" if path in images else ""
+        urls.append(f"  <url><loc>{esc(SITE + path)}</loc>" + (f"<lastmod>{esc(lm)}</lastmod>" if lm else "") + img + "</url>")
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
             ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' + "\n".join(urls) + "\n</urlset>\n")
 
@@ -1420,6 +1438,14 @@ def youten_ids(root: Path) -> set:
     if not isinstance(data, dict):
         return set()
     return {aid for aid in data if SAFE_ID.match(str(aid)) and (root / "a" / "img" / f"{aid}-youten.webp").is_file()}
+
+
+def feature_youten_ids(root: Path) -> set:
+    """要点画像のある特集：data/youten_features.json にあり、t/img/<slug>-youten.webp ができているもの。"""
+    data = read_json(root / "data" / "youten_features.json", {})
+    if not isinstance(data, dict):
+        return set()
+    return {s for s in data if SAFE_ID.match(str(s)) and (root / "t" / "img" / f"{s}-youten.webp").is_file()}
 
 
 def build(root) -> dict:
@@ -1486,6 +1512,7 @@ def build(root) -> dict:
     feats_of = features_of(items, features, terms_of, gl)
     youten = youten_ids(root)
     ctx.youten = youten
+    t_youten = feature_youten_ids(root)
     # 字数が足りなくても検索に出す記事：★・特集の related_article_ids・data/index_keep.json（任意。無ければ空）
     index_keep = read_json(root / "data" / "index_keep.json", [])
     keep_ids = {str(x) for x in lst(index_keep)} | {str(x) for f in features for x in lst(f.get("related_article_ids"))}
@@ -1541,9 +1568,9 @@ def build(root) -> dict:
             e = gl.by_key.get(t) if isinstance(t, str) else None
             if e and e["term"] in slugs and (e["term"], slugs[e["term"]]) not in words:
                 words.append((e["term"], slugs[e["term"]]))
-        o.write(f"t/{f['slug']}.html", feature_page(f, ctx, rel, words))
+        o.write(f"t/{f['slug']}.html", feature_page(f, ctx, rel, words, youten=f["slug"] in t_youten))
         keep["t"].add(f"{f['slug']}.html")
-    o.write("t/index.html", t_index_page(features))
+    o.write("t/index.html", t_index_page(features, t_youten))
     o.inject("ministries.html", "STATIC-LIST", static_ministries(m_groups))
     o.inject("local.html", "STATIC-LIST", static_prefs(by_pref, ctx))
     o.inject("index.html", "STATIC-NEW", static_home_new(pick_fresh(items, ctx)))
@@ -1569,7 +1596,8 @@ def build(root) -> dict:
         extra += [(f"/t/{f['slug']}.html", updated_of(f)) for f in features]
     noindex_urls = {page_url(r) for r in noindex}
     extra = [(path, lm) for path, lm in extra if SITE + path not in noindex_urls]  # 薄いページは sitemap に入れない
-    o.write("sitemap.xml", sitemap(items, extra, youten, thin_a))
+    o.write("sitemap.xml", sitemap(items, extra, youten, thin_a,
+                                    {f"/t/{s}.html": feature_youten_src(s) for s in t_youten}))
     o.write("feed.xml", feed(items, ctx, features))
     o.write("llms.txt", llms_txt(items, features, ctx))
     urls = [page_url(r) for r in o.changed + removed if r.endswith(".html") and r not in noindex]

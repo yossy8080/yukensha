@@ -12,6 +12,7 @@
   （1回目に --dump-dom で読む）。step が 0 でないときは「文字を〇段小さくした」と出す。OVERFLOW なら止まって id を出す
 - 作り直すのは中身が変わったものだけ：a/img/youten-hash.json に「できあがりの HTML」の hash を覚えておく。
   --force は全部、--id はその1件だけ（hash が同じでも作り直す）
+- 特集：data/youten_features.json（{"<slug>": 図データ}）の1件 = t/img/<slug>-youten.webp（build_features。hash は t/img/youten-hash.json）
 - data/ の JSON には書き込まない。確認ページ（tools/review_server.py）の公開のときにも build_pages の前に呼ばれる
 """
 import argparse
@@ -413,6 +414,44 @@ def build(root=ROOT, force=False, only=None, log=print) -> dict:
     return res
 
 
+def build_features(root=ROOT, force=False, only=None, log=print) -> dict:
+    """特集の要点画像（data/youten_features.json → t/img/<slug>-youten.webp）。日付は特集の最終更新日。返す形は build と同じ。"""
+    root = Path(root)
+    data = read_json(root / "data" / "youten_features.json", {})
+    if not isinstance(data, dict):
+        raise YoutenError("data/youten_features.json の形が違います（{slug: {...}} のはず）")
+    feats = {f.get("slug"): f for f in read_json(root / "data" / "features.json", []) if isinstance(f, dict)}
+    img_dir = root / "t" / "img"
+    hash_path = img_dir / "youten-hash.json"
+    hashes = read_json(hash_path, {})
+    res = {"made": [], "skipped": [], "errors": [], "browser": find_browser()}
+    todo = []
+    for slug, e in data.items():
+        if only and slug != only:
+            continue
+        try:
+            f = feats.get(slug)
+            if f is None or not PREVIEW_ID.fullmatch(slug) or ".." in slug:
+                raise YoutenError("公開中の特集（data/features.json）にありません")
+            check_entry(slug, e)
+            page_html = make_page(e, "特集", str(f.get("updated_at") or f.get("published_at") or "")[:10])
+            page_html = page_html.replace("この記事の要点", "この特集の要点")
+            h = entry_hash(page_html)
+            out = img_dir / f"{slug}-youten.webp"
+            if not force and out.exists() and hashes.get(slug) == h:
+                res["skipped"].append(slug)
+                continue
+            todo.append((slug, page_html, out, h))
+        except (YoutenError, ValueError, KeyError, TypeError) as ex:
+            res["errors"].append((slug, str(ex)))
+    for slug, h in render_all(root, todo, res, log):
+        hashes[slug] = h
+    if res["made"]:
+        with open(hash_path, "w", encoding="utf-8", newline="") as fp:
+            fp.write(json.dumps(dict(sorted(hashes.items())), ensure_ascii=False, indent=1) + "\n")
+    return res
+
+
 def render_all(root: Path, todo: list, res: dict, log):
     """todo = [(id, HTML, 出力先, hash)] を順に撮る。できた分の (id, hash) を返す（失敗は res["errors"] へ）。"""
     if todo and not res["browser"]:
@@ -470,12 +509,20 @@ def build_drafts(root=ROOT, log=print) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="記事の要点画像（a/img/<id>-youten.webp）を作る")
     ap.add_argument("--force", action="store_true", help="変わっていなくても全部作り直す")
-    ap.add_argument("--id", help="この記事だけ作る")
+    ap.add_argument("--id", help="この記事（特集は slug）だけ作る")
     ap.add_argument("--drafts", action="store_true",
                     help="下書き（drafts/youten_drafts.json）の画像を drafts/youten_preview/ に試し作り")
     a = ap.parse_args(argv)
     try:
-        r = build_drafts(ROOT) if a.drafts else build(ROOT, force=a.force, only=a.id)
+        if a.drafts:
+            r = build_drafts(ROOT)
+        elif a.id and a.id in read_json(ROOT / "data" / "youten_features.json", {}):
+            r = build_features(ROOT, force=True, only=a.id)
+        else:
+            r = build(ROOT, force=a.force, only=a.id)
+            if not a.id:
+                t = build_features(ROOT, force=a.force)
+                r = {**r, **{k: r[k] + t[k] for k in ("made", "skipped", "errors")}}
     except YoutenError as ex:
         print("エラー:", ex)
         return 1

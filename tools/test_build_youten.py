@@ -322,7 +322,35 @@ class TestDrafts(unittest.TestCase):
         self.assertEqual(self.pages, {})
 
 
+class TestFeatures(TestDrafts):
+    """特集：data/youten_features.json → t/img/。変わっていなければ作り直さない。無い特集・形の誤りはその1件だけ失敗。"""
+    test_build_drafts = test_overflow_and_exit_code = test_bad_id = None
+
+    def test_build_features(self):
+        self.put("data/features.json", [{"slug": "yosan", "updated_at": "2026-12-25T10:00:00+09:00"}, {"slug": "bad"}])
+        self.put("data/youten_features.json", {"yosan": ZU, "bad": with_block({"type": "pie"}), "nai": ZU})
+        r = by.build_features(self.root, log=lambda s: None)
+        out = self.root / "t" / "img" / "yosan-youten.webp"
+        self.assertEqual([a for a, _ in r["made"]], ["yosan"])
+        self.assertEqual(sorted(dict(r["errors"])), ["bad", "nai"])
+        self.assertIn("2026年12月25日", self.pages[out])
+        self.assertIn("特集", self.pages[out])
+        r = by.build_features(self.root, only="yosan", log=lambda s: None)
+        self.assertEqual((r["made"], r["skipped"], r["errors"]), ([], ["yosan"], []))
+
+    def test_no_file(self):
+        self.assertEqual(by.build_features(self.root)["made"], [])
+        self.assertFalse((self.root / "t").exists())
+
+
 class TestRealData(unittest.TestCase):
+    def test_data_youten_features_json_is_valid(self):
+        p = HERE.parent / "data" / "youten_features.json"
+        if not p.exists():
+            self.skipTest("data/youten_features.json が無い")
+        for slug, e in json.loads(p.read_text(encoding="utf-8")).items():
+            by.check_entry(slug, e)
+
     def test_data_youten_json_is_valid(self):
         p = HERE.parent / "data" / "youten.json"
         if not p.exists():
