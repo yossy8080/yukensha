@@ -53,8 +53,8 @@
     "page_url": "https://www.kantei.go.jp/jp/105/actions/202612/30dainoukai.html",
     "license": "PDL1.0",
     "people": true,
-    "ok_license": false,
-    "ok_people": false,
+    "ok_license": true,
+    "ok_people": true,
     "width": 1600,
     "height": 1067
    },
@@ -65,13 +65,14 @@
     "page_url": "https://www.kantei.go.jp/jp/105/actions/202612/30dainoukai.html",
     "license": "PDL1.0",
     "people": true,
-    "ok_license": false,
-    "ok_people": false,
+    "ok_license": true,
+    "ok_people": true,
     "width": 1600,
     "height": 1067
    }
   ],
-  "published_at": "2026-12-30T22:58:20+09:00"
+  "published_at": "2026-12-30T22:58:20+09:00",
+  "updated_at": "2026-12-31T12:27:01+09:00"
  },
  {
   "id": "2026-12-30-mof-kawase-kainyu-2612",
@@ -195,12 +196,13 @@
     "license": "PDL1.0",
     "people": true,
     "ok_license": true,
-    "ok_people": false,
+    "ok_people": true,
     "width": 1000,
     "height": 714
    }
   ],
-  "published_at": "2026-12-29T22:50:39+09:00"
+  "published_at": "2026-12-29T22:50:39+09:00",
+  "updated_at": "2026-12-31T12:27:01+09:00"
  },
  {
   "id": "2026-12-28-mofa-sudan-ethiopia-danwa",
@@ -321,12 +323,13 @@
     "license": "PDL1.0",
     "people": true,
     "ok_license": true,
-    "ok_people": false,
+    "ok_people": true,
     "width": 1200,
     "height": 675
    }
   ],
-  "published_at": "2026-12-29T22:50:39+09:00"
+  "published_at": "2026-12-29T22:50:39+09:00",
+  "updated_at": "2026-12-31T12:27:01+09:00"
  },
  {
   "id": "2026-12-28-kantei-israel-shunou-denwa",
@@ -389,12 +392,13 @@
     "license": "PDL1.0",
     "people": true,
     "ok_license": true,
-    "ok_people": false,
+    "ok_people": true,
     "width": 1200,
     "height": 675
    }
   ],
-  "published_at": "2026-12-29T22:50:39+09:00"
+  "published_at": "2026-12-29T22:50:39+09:00",
+  "updated_at": "2026-12-31T12:27:01+09:00"
  },
  {
   "id": "2026-12-28-digital-myna-nenmatsu-teishi",
@@ -1087,13 +1091,14 @@
     "page_url": "https://www.kantei.go.jp/jp/105/actions/202612/24kaigi.html",
     "license": "PDL1.0",
     "people": true,
-    "ok_license": false,
-    "ok_people": false,
+    "ok_license": true,
+    "ok_people": true,
     "width": 1600,
     "height": 1067
    }
   ],
-  "published_at": "2026-12-30T22:58:20+09:00"
+  "published_at": "2026-12-30T22:58:20+09:00",
+  "updated_at": "2026-12-31T12:27:01+09:00"
  },
  {
   "id": "2026-12-25-moj-nagoya-nyukan-kouso",
@@ -1215,12 +1220,13 @@
     "license": "PDL1.0",
     "people": true,
     "ok_license": true,
-    "ok_people": false,
+    "ok_people": true,
     "width": 750,
     "height": 501
    }
   ],
-  "published_at": "2026-12-29T22:50:39+09:00"
+  "published_at": "2026-12-29T22:50:39+09:00",
+  "updated_at": "2026-12-31T12:27:01+09:00"
  },
  {
   "id": "2026-12-25-mod-pcb-toubensho-ayamari",
@@ -1343,8 +1349,8 @@
     "page_url": "https://www.kantei.go.jp/jp/105/actions/202612/25security.html",
     "license": "PDL1.0",
     "people": true,
-    "ok_license": false,
-    "ok_people": false,
+    "ok_license": true,
+    "ok_people": true,
     "width": 1600,
     "height": 1067
    },
@@ -1355,13 +1361,14 @@
     "page_url": "https://www.kantei.go.jp/jp/105/actions/202612/25security.html",
     "license": "PDL1.0",
     "people": true,
-    "ok_license": false,
-    "ok_people": false,
+    "ok_license": true,
+    "ok_people": true,
     "width": 1600,
     "height": 1067
    }
   ],
-  "published_at": "2026-12-28T22:13:00+09:00"
+  "published_at": "2026-12-28T22:13:00+09:00",
+  "updated_at": "2026-12-31T12:27:01+09:00"
  },
  {
   "id": "2026-12-25-mext-gakkoui-hoshou-hou",
@@ -2460,12 +2467,13 @@
     "license": "PDL1.0",
     "people": true,
     "ok_license": true,
-    "ok_people": false,
+    "ok_people": true,
     "width": 1600,
     "height": 1067
    }
   ],
-  "published_at": "2026-12-25T22:02:00+09:00"
+  "published_at": "2026-12-25T22:02:00+09:00",
+  "updated_at": "2026-12-31T12:27:01+09:00"
  },
  {
   "id": "2026-12-24-kantei-kaijo-hoan-houshin",
@@ -2520,12 +2528,13 @@
     "license": "PDL1.0",
     "people": true,
     "ok_license": true,
-    "ok_people": false,
+    "ok_people": true,
     "width": 1600,
     "height": 1143
    }
   ],
-  "published_at": "2026-12-25T22:02:00+09:00"
+  "published_at": "2026-12-25T22:02:00+09:00",
+  "updated_at": "2026-12-31T12:27:01+09:00"
  },
  {
   "id": "2026-12-24-kantei-futenma-suishin",
@@ -2598,12 +2607,13 @@
     "license": "PDL1.0",
     "people": true,
     "ok_license": true,
-    "ok_people": false,
+    "ok_people": true,
     "width": 1600,
     "height": 1067
    }
   ],
-  "published_at": "2026-12-25T22:02:00+09:00"
+  "published_at": "2026-12-25T22:02:00+09:00",
+  "updated_at": "2026-12-31T12:27:01+09:00"
  },
  {
   "id": "2026-12-24-mext-shidoyoryo-toushin",
@@ -3038,12 +3048,13 @@
     "license": "PDL1.0",
     "people": true,
     "ok_license": true,
-    "ok_people": false,
+    "ok_people": true,
     "width": 1280,
     "height": 720
    }
   ],
-  "published_at": "2026-12-25T22:02:00+09:00"
+  "published_at": "2026-12-25T22:02:00+09:00",
+  "updated_at": "2026-12-31T12:27:01+09:00"
  },
  {
   "id": "2026-12-23-hatsugen-yosan-r9-kaiken",
