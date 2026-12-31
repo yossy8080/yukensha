@@ -477,5 +477,6 @@
   {"term": "質問主意書", "aliases": [], "yomi": "しつもんしゅいしょ", "short": "国会議員が、国会の開会中に議長を通して内閣に出す質問の文書。内閣は受け取ってから原則7日以内に「答弁書」で答える。", "src_name": "参議院「国会の基礎知識」", "src_url": "https://www.sangiin.go.jp/jpn/shiryo/kiso/syuisyo.html"},
   {"term": "特定都市河川", "aliases": [], "yomi": "とくていとしかせん", "short": "浸水の被害を減らすため、法律にもとづいて指定される川。流域で一定の広さ以上の土地を舗装するときなどに、雨水対策が義務になる。", "src_name": "国土交通省「特定都市河川」", "src_url": "https://www.mlit.go.jp/river/kasen/tokuteitoshikasen/"},
   {"term": "再審", "aliases": ["再審請求"], "yomi": "さいしん", "short": "確定した有罪判決について、無罪を言い渡すべき新しい証拠が見つかったときなどに、裁判をやり直す手続き。", "src_name": "法務省（協議会の議事録）", "src_url": "https://www.moj.go.jp/content/001409593.pdf"},
-  {"term": "外国為替平衡操作", "aliases": ["為替介入"], "yomi": "がいこくかわせへいこうそうさ", "short": "為替相場が短い間に大きく動くなど不安定なときに、相場の安定を目的として、通貨当局が市場で円やドルなどを売り買いすること。", "src_name": "財務省", "src_url": "https://www.mof.go.jp/policy/international_policy/reference/feio/index.html"}
+  {"term": "外国為替平衡操作", "aliases": ["為替介入"], "yomi": "がいこくかわせへいこうそうさ", "short": "為替相場が短い間に大きく動くなど不安定なときに、相場の安定を目的として、通貨当局が市場で円やドルなどを売り買いすること。", "src_name": "財務省", "src_url": "https://www.mof.go.jp/policy/international_policy/reference/feio/index.html"},
+  {"term": "JPCZ", "aliases": ["日本海寒帯気団収束帯"], "yomi": "ジェイピーシーゼット", "short": "大陸の山をよけて流れてきた季節風が日本海で合流し、帯のような雪雲が発達する所。この雪雲が同じ地域に流れ込み続けると、短い時間で大雪になることがあります。", "src_name": "気象庁", "src_url": "https://www.jma.go.jp/jma/kishou/know/snow/snow.html"}
 ]
