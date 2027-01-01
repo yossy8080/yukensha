@@ -478,5 +478,9 @@
   {"term": "特定都市河川", "aliases": [], "yomi": "とくていとしかせん", "short": "浸水の被害を減らすため、法律にもとづいて指定される川。流域で一定の広さ以上の土地を舗装するときなどに、雨水対策が義務になる。", "src_name": "国土交通省「特定都市河川」", "src_url": "https://www.mlit.go.jp/river/kasen/tokuteitoshikasen/"},
   {"term": "再審", "aliases": ["再審請求"], "yomi": "さいしん", "short": "確定した有罪判決について、無罪を言い渡すべき新しい証拠が見つかったときなどに、裁判をやり直す手続き。", "src_name": "法務省（協議会の議事録）", "src_url": "https://www.moj.go.jp/content/001409593.pdf"},
   {"term": "外国為替平衡操作", "aliases": ["為替介入"], "yomi": "がいこくかわせへいこうそうさ", "short": "為替相場が短い間に大きく動くなど不安定なときに、相場の安定を目的として、通貨当局が市場で円やドルなどを売り買いすること。", "src_name": "財務省", "src_url": "https://www.mof.go.jp/policy/international_policy/reference/feio/index.html"},
-  {"term": "JPCZ", "aliases": ["日本海寒帯気団収束帯"], "yomi": "ジェイピーシーゼット", "short": "大陸の山をよけて流れてきた季節風が日本海で合流し、帯のような雪雲が発達する所。この雪雲が同じ地域に流れ込み続けると、短い時間で大雪になることがあります。", "src_name": "気象庁", "src_url": "https://www.jma.go.jp/jma/kishou/know/snow/snow.html"}
+  {"term": "JPCZ", "aliases": ["日本海寒帯気団収束帯"], "yomi": "ジェイピーシーゼット", "short": "大陸の山をよけて流れてきた季節風が日本海で合流し、帯のような雪雲が発達する所。この雪雲が同じ地域に流れ込み続けると、短い時間で大雪になることがあります。", "src_name": "気象庁", "src_url": "https://www.jma.go.jp/jma/kishou/know/snow/snow.html"},
+  {"term": "統一地方選挙", "aliases": [], "yomi": "とういつちほうせんきょ", "short": "全国の知事・市区町村長・地方議会の選挙の日をそろえて行うしくみ。1947年から4年ごとに特例の法律をつくって行われています。", "src_name": "総務省", "src_url": "https://www.soumu.go.jp/main_content/001096558.pdf"},
+  {"term": "GビズID", "aliases": [], "yomi": "じーびずあいでぃー", "short": "会社や個人事業主が、1つのIDとパスワードで複数の行政サービスにログインできる、デジタル庁の認証のしくみ。", "src_name": "デジタル庁", "src_url": "https://www.digital.go.jp/policies/gbizid"},
+  {"term": "特定利用空港・港湾", "aliases": [], "yomi": "とくていりようくうこうこうわん", "short": "自衛隊や海上保安庁がふだんから円滑に使えるよう、国と空港・港の管理者が枠組みを設けた民間の空港や港。", "src_name": "内閣官房", "src_url": "https://www.cas.go.jp/jp/seisaku/koukyou_infra_qa/faq.html"},
+  {"term": "宿泊税", "aliases": [], "yomi": "しゅくはくぜい", "short": "ホテルや旅館などに泊まる人にかかる、自治体が条例で決める税。始めるには、総務大臣と協議して同意を得る必要があります。", "src_name": "総務省", "src_url": "https://www.soumu.go.jp/main_sosiki/jichi_zeisei/czaisei/czaisei_seido/149767_24.html"}
 ]
