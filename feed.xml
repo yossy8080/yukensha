@@ -5,8 +5,17 @@
   <link rel="alternate" type="text/html" href="https://yukensha.com/"/>
   <link rel="self" type="application/atom+xml" href="https://yukensha.com/feed.xml"/>
   <id>https://yukensha.com/</id>
-  <updated>2026-12-31T20:48:04+09:00</updated>
+  <updated>2027-01-01T20:14:57+09:00</updated>
   <author><name>有権者</name><uri>https://yukensha.com/</uri></author>
+  <entry>
+    <title>「政治とカネ」の歴史：ロッキード・リクルート・佐川急便から、2027年のルール変更まで</title>
+    <link rel="alternate" type="text/html" href="https://yukensha.com/t/kiroku-seiji-to-kane.html"/>
+    <id>https://yukensha.com/t/kiroku-seiji-to-kane.html</id>
+    <published>2027-01-01T20:14:57+09:00</published>
+    <updated>2027-01-01T20:14:57+09:00</updated>
+    <category term="特集"/>
+    <summary>政治家や政党のお金をめぐる事件が起きるたびに、国会では調査が行われ、お金のルールを決めた「政治資金規正法」が何度も変わってきました。このページでは、1976年に表面化したロッキード事件から、リクルート事件、東京佐川急便の事件、1994年の政治改革、2023年末からの派閥のパーティー収入の問題までを、国会の会議録・裁判所・総務省・衆議院の資料だけを使って、順番にまとめます。</summary>
+  </entry>
   <entry>
     <title>新成人は110万人、前の年より1万人増　未年生まれは987万人　総務省の推計</title>
     <link rel="alternate" type="text/html" href="https://yukensha.com/a/2026-12-31-soumu-hitsujidoshi-shinseijin.html"/>
