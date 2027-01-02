@@ -482,5 +482,9 @@
   {"term": "統一地方選挙", "aliases": [], "yomi": "とういつちほうせんきょ", "short": "全国の知事・市区町村長・地方議会の選挙の日をそろえて行うしくみ。1947年から4年ごとに特例の法律をつくって行われています。", "src_name": "総務省", "src_url": "https://www.soumu.go.jp/main_content/001096558.pdf"},
   {"term": "GビズID", "aliases": [], "yomi": "じーびずあいでぃー", "short": "会社や個人事業主が、1つのIDとパスワードで複数の行政サービスにログインできる、デジタル庁の認証のしくみ。", "src_name": "デジタル庁", "src_url": "https://www.digital.go.jp/policies/gbizid"},
   {"term": "特定利用空港・港湾", "aliases": [], "yomi": "とくていりようくうこうこうわん", "short": "自衛隊や海上保安庁がふだんから円滑に使えるよう、国と空港・港の管理者が枠組みを設けた民間の空港や港。", "src_name": "内閣官房", "src_url": "https://www.cas.go.jp/jp/seisaku/koukyou_infra_qa/faq.html"},
-  {"term": "宿泊税", "aliases": [], "yomi": "しゅくはくぜい", "short": "ホテルや旅館などに泊まる人にかかる、自治体が条例で決める税。始めるには、総務大臣と協議して同意を得る必要があります。", "src_name": "総務省", "src_url": "https://www.soumu.go.jp/main_sosiki/jichi_zeisei/czaisei/czaisei_seido/149767_24.html"}
+  {"term": "宿泊税", "aliases": [], "yomi": "しゅくはくぜい", "short": "ホテルや旅館などに泊まる人にかかる、自治体が条例で決める税。始めるには、総務大臣と協議して同意を得る必要があります。", "src_name": "総務省", "src_url": "https://www.soumu.go.jp/main_sosiki/jichi_zeisei/czaisei/czaisei_seido/149767_24.html"},
+  {"term": "たびレジ", "aliases": [], "yomi": "たびれじ", "short": "外務省の海外旅行者向けの登録サービス。登録すると、旅先の大使館や総領事館から安全情報を受け取れ、緊急のときに安否の確認や支援を受けやすくなります。", "src_name": "外務省 たびレジ", "src_url": "https://www.ezairyu.mofa.go.jp/index.html"},
+  {"term": "渡航中止勧告", "aliases": [], "yomi": "とこうちゅうしかんこく", "short": "外務省が出す危険情報のレベル3で、「渡航は止めてください」という呼びかけです。危険情報は4段階あり、いちばん上のレベル4は「退避勧告」です。", "src_name": "外務省 海外安全ホームページ", "src_url": "https://www.anzen.mofa.go.jp/"},
+  {"term": "原油等調達多角化法", "aliases": [], "yomi": "げんゆとうちょうたつたかくかほう", "short": "原油の輸送ルートを増やす会社に交付金を出し、その財源を石油製品の製造・輸入業者の納付金でまかなう法律。2026年12月2日に国会で成立しました。", "src_name": "経済産業省 報道発表（2026年10月13日・法案）", "src_url": "https://www.meti.go.jp/press/2026/10/20261013001.html"},
+  {"term": "搬出制限区域", "aliases": [], "yomi": "はんしゅつせいげんくいき", "short": "鳥インフルエンザなどが出たとき、家畜や卵などを区域の外へ出すことを制限する地域。高病原性鳥インフルエンザでは、農場から半径3km〜10kmに設定されます。", "src_name": "農林水産省 報道発表（2027年1月2日）", "src_url": "https://www.maff.go.jp/j/press/syouan/douei/270102.html"}
 ]
